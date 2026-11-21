@@ -1,0 +1,43 @@
+# Python environments and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+
+# Generated releases
+/dist/
+
+# Local data: only the approved master ledger and bundled landscapes are tracked
+/data/*
+!/data/master_gl.parquet
+!/data/backgrounds/
+/data/backgrounds/*
+!/data/backgrounds/white-sands.jpg
+!/data/backgrounds/hoh-rainforest.jpg
+!/data/backgrounds/kilauea.jpg
+
+# Machine-specific calibration and ad hoc screenshots
+/src/skill_reroller/capture_environment.json
+/*.png
+/*.jpg
+/*.jpeg
+
+# Credentials, local environment settings, and operating-system files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+Thumbs.db
+Desktop.ini
+.DS_Store

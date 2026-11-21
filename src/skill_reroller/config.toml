@@ -1,0 +1,56 @@
+[game]
+window_title = "Monster Hunter Wilds"
+
+[ocr]
+lang = "en"
+
+[coordinates]
+auto_select_btn = [ 0.09688, 0.98403,]
+reroll_btn = [ 0.17969, 0.53681,]
+skill_area = [ 0.8, 0.49306, 1.0, 0.55556,]
+back_btn = [ 0.01562, 0.98542,]
+material_rows = [ [ 0.26562, 0.23611, 0.35938, 0.27083,], [ 0.26562, 0.31944, 0.35938, 0.35417,], [ 0.26562, 0.40278, 0.35938, 0.4375,],]
+weapon_name = [ 0.63281, 0.175, 0.78906, 0.21042,]
+weapon_element = [ 0.69922, 0.38889, 0.79297, 0.41667,]
+
+[keybinds]
+auto_select_key = "g"
+confirm_key = "space"
+cancel_key = "esc"
+up_key = "up"
+down_key = "down"
+menu_key = "esc"
+tab_left_key = "q"
+stop_key = "alt+q"
+
+[delays]
+after_click = 0.2
+reroll_animation = 5.0
+return_to_title = 0.3
+
+[output]
+dir = "data/output/skill_reroller"
+report_name = "report"
+table_file_name = "reroll_table.csv"
+
+[feedback]
+email = ""
+
+[reroll]
+max_attempts = 300
+match_threshold = 0.65
+stop_on_match = false
+return_to_title = false
+current_confirmed_count = 0
+target_combinations = []
+
+[selection]
+weapons = [ "Great Sword", "Long Sword", "Sword & Shield", "Dual Blades", "Hammer", "Hunting Horn", "Lance", "Gunlance", "Switch Axe", "Charge Blade", "Insect Glaive", "Light Bowgun", "Heavy Bowgun", "Bow",]
+elements = [ "Fire", "Water", "Thunder", "Ice", "Dragon", "Poison", "Paralysis", "Sleep", "Blast", "None / Non-elemental",]
+last_weapon = ""
+last_element = ""
+last_character = ""
+
+[skills]
+series = [ "Arkveld's Hunger", "Blangonga's Spirit", "Doshaguma's Might", "Ebony Odogaron's Power", "Fulgur Anjanath's Will", "Gogmapocalypse", "Gore Magala's Tyranny", "Gravios's Protection", "Guardian Arkveld's Vitality", "Jin Dahaad's Revolt", "Leviathan's Fury", "Mizutsune's Prowess", "Nu Udra's Mutiny", "Omega Resonance", "Rathalos's Flare", "Rey Dau's Voltage", "Seregios's Tenacity", "Soul of the Dark Knight", "Uth Duna's Cover", "Xu Wu's Vigor", "Zoh Shia's Pulse",]
+group = [ "Alluring Pelt", "Buttery Leathercraft", "Flexible Leathercraft", "Fortifying Pelt", "Guardian's Protection", "Guardian's Pulse", "Imparted Wisdom", "Lord's Favor", "Lord's Fury", "Lord's Soul", "Neopteron Alert", "Neopteron Camouflage", "Scale Layering", "Scaling Prowess",]
