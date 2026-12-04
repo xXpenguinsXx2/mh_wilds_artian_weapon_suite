@@ -9,6 +9,7 @@ import pyarrow.parquet as pq
 
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .table_manager import TableManager
+from .ui_strings import ui_text
 
 
 class SkillResult(TypedDict):
@@ -70,7 +71,7 @@ class WeaponResults:
             not re.fullmatch(r"[0-9a-f]{6}", profile)
             or weapon not in WEAPONS or element not in ELEMENTS
         ):
-            raise ValueError("Invalid profile code, weapon, or element.")
+            raise ValueError(ui_text('error_215'))
         self.profile = profile
         self.weapon = weapon
         self.element = element
@@ -108,13 +109,13 @@ class WeaponResults:
                         or not isinstance(image, str) or "\\" in image or ":" in image
                         or Path(image).name != image
                     ):
-                        raise ValueError(f"Invalid record at {weapon}/{element}/{index}.")
+                        raise ValueError(ui_text('error_216', weapon=weapon, element=element, index=index))
                     if image == UNKNOWN and digest == UNKNOWN:
                         image, digest = f"{index}.manual", ""
                     key = f"{weapon}/{safe_element}/{image}".casefold()
                     self._add_record(key, index, {"sha256": digest, "primary": primary, "secondary": secondary})
             except (ValueError, KeyError) as ex:
-                raise ValueError(f"Invalid profile ledger: {ledger_path}: {ex}") from ex
+                raise ValueError(ui_text('error_217', ledger_path=ledger_path, ex=ex)) from ex
             self.base_records = self.records.copy()
             for key, record in overlay.items():
                 self.set_result(key, record["index"], record["sha256"], record["primary"], record["secondary"])
@@ -126,7 +127,7 @@ class WeaponResults:
         if self.path.exists():
             if any(path.read_bytes() != self.path.read_bytes() for path in existing_paths):
                 raise ValueError(
-                    f"Conflicting weapon JSON files exist at {self.path} and a previous location."
+                    ui_text('error_218', **{'self.path': self.path})
                 )
             source_path = self.path
             duplicate_paths = existing_paths
@@ -150,32 +151,32 @@ class WeaponResults:
                     or data.get("schema_version") not in (1, 2)
                     or data.get("profile") != profile or data.get("weapon") != weapon
                 ):
-                    raise ValueError("Invalid metadata.")
+                    raise ValueError(ui_text('error_219'))
                 if data["schema_version"] == 2:
                     if (
                         self.loaded_from_legacy or data.get("element") != element
                         or not isinstance(data.get("results"), dict)
                     ):
-                        raise ValueError("Invalid element metadata or results.")
+                        raise ValueError(ui_text('error_220'))
                     for key, record in data["results"].items():
                         if (
                             not isinstance(record, dict)
                             or set(record) != {"sha256", "index", "primary", "secondary"}
                             or type(record["index"]) is not int or record["index"] < 1
                         ):
-                            raise ValueError("Invalid result fields or index.")
+                            raise ValueError(ui_text('error_221'))
                         self._add_record(key, record["index"], record)
                     self._finish_storage_migration(source_path, duplicate_paths, migrate_source)
                     return
                 if not isinstance(data.get("elements"), dict):
-                    raise ValueError("Invalid legacy elements.")
+                    raise ValueError(ui_text('error_222'))
                 if not self.loaded_from_legacy and (
                     data.get("element") != element or set(data["elements"]) != {element}
                 ):
-                    raise ValueError("Invalid element metadata.")
+                    raise ValueError(ui_text('error_223'))
                 for stored_element, rows in data["elements"].items():
                     if stored_element not in ELEMENTS or not isinstance(rows, dict):
-                        raise ValueError("Invalid element data.")
+                        raise ValueError(ui_text('error_224'))
                     for index, record in rows.items():
                         if (
                             not re.fullmatch(r"[1-9][0-9]*", index)
@@ -185,7 +186,7 @@ class WeaponResults:
                             or not record["image"].lower().endswith(".png")
                             or record.get("source") not in ("ocr", "manual")
                         ):
-                            raise ValueError(f"Invalid result at {stored_element}/{index}.")
+                            raise ValueError(ui_text('error_225', stored_element=stored_element, index=index))
                         if stored_element == element:
                             key = (
                                 f"{weapon}/{safe_element}/{record['image']}"
@@ -197,10 +198,10 @@ class WeaponResults:
                             or record.get("primary") not in SERIES_SKILLS
                             or record.get("secondary") not in GROUP_SKILLS
                         ):
-                            raise ValueError(f"Invalid result at {stored_element}/{index}.")
+                            raise ValueError(ui_text('error_225', stored_element=stored_element, index=index))
                 self._finish_storage_migration(source_path, duplicate_paths, migrate_source)
             except (ValueError, TypeError) as ex:
-                raise ValueError(f"Invalid weapon JSON: {source_path}: {ex}") from ex
+                raise ValueError(ui_text('error_226', source_path=source_path, ex=ex)) from ex
 
     def _finish_storage_migration(
         self, source_path: Path, duplicate_paths: list[Path], migrate_source: bool,
@@ -210,7 +211,7 @@ class WeaponResults:
             if self.path.exists():
                 if source_path.read_bytes() != self.path.read_bytes():
                     raise ValueError(
-                        f"Conflicting weapon JSON files exist at {self.path} and {source_path}."
+                        ui_text('error_227', **{'self.path': self.path}, source_path=source_path)
                     )
                 source_path.unlink()
             else:
@@ -218,7 +219,7 @@ class WeaponResults:
         for duplicate_path in duplicate_paths:
             if self.path.read_bytes() != duplicate_path.read_bytes():
                 raise ValueError(
-                    f"Conflicting weapon JSON files exist at {self.path} and {duplicate_path}."
+                    ui_text('error_228', **{'self.path': self.path}, duplicate_path=duplicate_path)
                 )
             duplicate_path.unlink()
 
@@ -235,7 +236,7 @@ class WeaponResults:
             or record.get("primary") not in SERIES_SKILLS
             or record.get("secondary") not in GROUP_SKILLS
         ):
-            raise ValueError(f"Invalid or duplicate result at {key}/{index}.")
+            raise ValueError(ui_text('error_229', key=key, index=index))
         self.records[key] = {
             "sha256": record["sha256"], "index": index,
             "primary": record["primary"], "secondary": record["secondary"],
@@ -248,13 +249,13 @@ class WeaponResults:
         """Find exact saved skills, treating a blank side as a wildcard."""
         selected = [(primary, secondary) for primary, secondary in targets if primary or secondary]
         if not selected:
-            raise ValueError("Select at least one primary or secondary skill.")
+            raise ValueError(ui_text('error_230'))
         if any(
             (primary and primary not in SERIES_SKILLS)
             or (secondary and secondary not in GROUP_SKILLS)
             for primary, secondary in selected
         ):
-            raise ValueError("Select valid primary and secondary skills.")
+            raise ValueError(ui_text('error_231'))
         return sorted(
             (
                 (key, record) for key, record in self.records.items()
@@ -285,9 +286,9 @@ class WeaponResults:
 
     def set_manual_result(self, index: int, primary: str, secondary: str) -> None:
         if type(index) is not int or index < 1:
-            raise ValueError("Result index must be at least 1.")
+            raise ValueError(ui_text('error_232'))
         if primary not in SERIES_SKILLS or secondary not in GROUP_SKILLS:
-            raise ValueError("Select both a primary and a secondary skill.")
+            raise ValueError(ui_text('error_233'))
         key = self._paths_by_index.get(index)
         if key is not None:
             self.set_result(key, index, self.records[key]["sha256"], primary, secondary)

@@ -6,6 +6,7 @@ from typing import TypedDict
 
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .weapon_results import SkillResult, valid_result_image
+from .ui_strings import ui_text
 
 
 class TargetedWeapon(SkillResult):
@@ -18,10 +19,10 @@ def _validate_target(target: TargetedWeapon) -> None:
     if not isinstance(target, dict) or set(target) != {
         "weapon", "element", "image", "sha256", "index", "primary", "secondary",
     }:
-        raise ValueError("Invalid targeted weapon fields.")
+        raise ValueError(ui_text('error_208'))
     weapon, element = target["weapon"], target["element"]
     if weapon not in WEAPONS or element not in ELEMENTS:
-        raise ValueError("Invalid targeted weapon type or element.")
+        raise ValueError(ui_text('error_209'))
     image = target["image"]
     expected_folder = f"{weapon}/{element.replace(' / ', ' - ')}".casefold()
     if (
@@ -34,13 +35,13 @@ def _validate_target(target: TargetedWeapon) -> None:
         or target["primary"] not in SERIES_SKILLS
         or target["secondary"] not in GROUP_SKILLS
     ):
-        raise ValueError("Invalid targeted weapon record.")
+        raise ValueError(ui_text('error_210'))
 
 
 class TargetedWeaponList:
     def __init__(self, root: Path, profile: str):
         if not re.fullmatch(r"[0-9a-f]{6}", profile):
-            raise ValueError("Invalid profile code.")
+            raise ValueError(ui_text('error_211'))
         self.path = root / f"{profile}_target_upgrades.json"
         self.profile = profile
         self.weapons: list[TargetedWeapon] = []
@@ -55,17 +56,17 @@ class TargetedWeaponList:
                     or data.get("profile") != profile
                     or not isinstance(data.get("weapons"), list)
                 ):
-                    raise ValueError("Invalid targeted weapon list metadata.")
+                    raise ValueError(ui_text('error_212'))
                 identities = set()
                 for target in data["weapons"]:
                     _validate_target(target)
                     identity = (target["weapon"], target["element"], target["index"])
                     if identity in identities:
-                        raise ValueError("Duplicate targeted weapon.")
+                        raise ValueError(ui_text('error_213'))
                     identities.add(identity)
                     self.weapons.append(target)
             except (ValueError, TypeError) as ex:
-                raise ValueError(f"Invalid targeted weapon list: {source_path}: {ex}") from ex
+                raise ValueError(ui_text('error_214', source_path=source_path, ex=ex)) from ex
 
     def add(self, weapon: str, element: str, image: str, record: SkillResult) -> bool:
         target: TargetedWeapon = {

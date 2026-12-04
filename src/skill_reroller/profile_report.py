@@ -12,6 +12,7 @@ from .capture_batch import indexed_captures, is_pending_capture, process_capture
 from .config import ELEMENTS, WEAPONS
 from .skill_library import SkillPicture, SkillPictureLibrary, resolve_candidates
 from .weapon_results import MASTER_FIELDS, UNKNOWN, WeaponResults, load_profile_results
+from .ui_strings import ui_text
 
 
 def pending_profile_captures(root: Path) -> dict[tuple[str, str], int]:
@@ -37,14 +38,14 @@ def process_profile_captures(
     selected_groups: Collection[tuple[str, str]] | None = None,
 ) -> tuple[int, int]:
     if selected_groups is not None and not selected_groups:
-        raise ValueError("Select at least one weapon and element to process.")
+        raise ValueError(ui_text('error_168'))
     batches = [
         (weapon, element) for weapon in WEAPONS for element in ELEMENTS
         if (selected_groups is None or (weapon, element) in selected_groups)
         and indexed_captures(root, weapon, element, profile_suffix=root.name)
     ]
     if not batches:
-        raise FileNotFoundError(f"No indexed captures found for profile {root.name}.")
+        raise FileNotFoundError(ui_text('error_169', **{'root.name': root.name}))
 
     imported = skipped = 0
     library = SkillPictureLibrary(root.parent) if choose_library_picture is not None else None
@@ -80,7 +81,7 @@ def process_profile_captures(
 def generate_profile_report(root: Path) -> Path:
     table = load_profile_results(root)
     if not table.data:
-        raise ValueError("No results found. Process profile captures or enter results in No OCR mode.")
+        raise ValueError(ui_text('error_170'))
     table.filepath = root / f"{root.name}_report.csv"
     table.save_table()
     return table.filepath
@@ -149,7 +150,7 @@ def build_profile_ledger(root: Path) -> pa.Table:
             for name, _ in MASTER_FIELDS:
                 columns[f"{weapon}_{element}_{name}"] = values[name]
     if not highest:
-        raise ValueError("No results found. Process profile captures or enter results in No OCR mode.")
+        raise ValueError(ui_text('error_170'))
     iterators = list(range(1, highest + 1))
     arrays = {"Iterator": pa.array(iterators, pa.int64())}
     for weapon in WEAPONS:
@@ -211,7 +212,7 @@ def archive_compacted_results(root: Path, candidates: dict[Path, bytes]) -> tupl
         folder = path.parent / "archive"
         folder.mkdir(exist_ok=True)
         if folder.is_symlink() or folder.resolve().parent != path.parent.resolve():
-            raise ValueError(f"Archive folder is outside the weapon/element folder: {folder}")
+            raise ValueError(ui_text('error_171', folder=folder))
         part = 1
         while True:
             destination = folder / f"{path.stem}_part_{part}.json"
@@ -224,7 +225,7 @@ def archive_compacted_results(root: Path, candidates: dict[Path, bytes]) -> tupl
                 with file:
                     file.write(data)
                 if destination.read_bytes() != data:
-                    raise OSError(f"Could not verify the archived copy: {destination}")
+                    raise OSError(ui_text('error_172', destination=destination))
             except OSError:
                 destination.unlink(missing_ok=True)
                 raise

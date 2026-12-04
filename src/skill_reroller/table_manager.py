@@ -13,6 +13,7 @@ from .config import (
     GROUP_SKILLS,
 )
 from .utils import is_fuzzy_match, calculate_similarity
+from .ui_strings import ui_text
 
 # Build the complete skill list.
 ALL_SKILLS = SERIES_SKILLS + GROUP_SKILLS
@@ -55,7 +56,7 @@ class TableManager:
                         not headers or headers[0] not in ("Index", "Attempt")
                         or len(headers) != len(set(headers))
                     ):
-                        raise ValueError(f"Invalid or duplicate CSV headers in {self.filepath}.")
+                        raise ValueError(ui_text('error_205', **{'self.filepath': self.filepath}))
                     self.headers = ["Index"]
                     for header in headers[1:]:
                         base = header.removesuffix(PRIMARY_SUFFIX).removesuffix(SECONDARY_SUFFIX)
@@ -70,10 +71,10 @@ class TableManager:
                         continue
                     try:
                         if strict and len(row) != len(headers):
-                            raise ValueError(f"CSV row length does not match headers: {row}")
+                            raise ValueError(ui_text('error_206', row=row))
                         count = int(row[0])
                         if strict and (count < 1 or count in self.data):
-                            raise ValueError(f"Invalid or duplicate CSV index: {count}")
+                            raise ValueError(ui_text('error_207', count=count))
                         row_data = {}
                         for i, cell in enumerate(row[1:], start=1):
                             if i < len(headers):

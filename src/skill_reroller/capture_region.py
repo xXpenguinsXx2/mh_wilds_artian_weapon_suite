@@ -4,11 +4,12 @@ import cv2
 import numpy as np
 
 from .capture_environment import CaptureEnvironment, save_environment
+from .ui_strings import ui_text
 
 
 def select_skill_region(image: np.ndarray) -> tuple[float, float, float, float] | None:
     if image is None or image.size == 0:
-        raise ValueError("Cannot select a region from an empty screenshot.")
+        raise ValueError(ui_text('error_044'))
     height, width = image.shape[:2]
     scale = min(1.0, 1280 / width, 720 / height)
     preview = cv2.resize(image, (max(1, round(width * scale)), max(1, round(height * scale))))

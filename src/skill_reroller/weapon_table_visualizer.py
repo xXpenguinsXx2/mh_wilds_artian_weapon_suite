@@ -12,6 +12,7 @@ from .config import ELEMENTS, WEAPONS
 from .table_manager import TableManager
 from .targeted_weapons import TargetedWeaponList
 from .weapon_results import SkillResult, WeaponResults
+from .ui_strings import ui_text
 
 
 PAGE_SIZE = 25
@@ -43,7 +44,7 @@ def weapon_table_visualizer_view(
             for target in TargetedWeaponList(root, code).weapons
         }
     saved_count = ft.Text(
-        "GP: —",
+        ui_text('text_148'),
         size=20,
         weight=ft.FontWeight.BOLD,
         color=ft.Colors.AMBER,
@@ -111,33 +112,32 @@ def weapon_table_visualizer_view(
     )
     page_label = ft.Text("")
     jump_input = ft.TextField(
-        label="Iterator",
-        hint_text="Enter a non-negative count",
+        label=ui_text('label_043'),
+        hint_text=ui_text('hint_002'),
         keyboard_type=ft.KeyboardType.NUMBER,
         width=210,
         dense=True,
     )
-    previous_button = ft.OutlinedButton("Previous page")
-    next_button = ft.OutlinedButton("Next page")
+    previous_button = ft.OutlinedButton(ui_text('button_061'))
+    next_button = ft.OutlinedButton(ui_text('button_062'))
 
     def current_saved_iterator(root, code):
         profile = next(
             (p for p in ProfileStore(root.parent).profiles if p.folder == code), None,
         )
         if profile is None:
-            raise ValueError(f"Profile {code} no longer exists.")
+            raise ValueError(ui_text('error_234', code=code))
         return profile.current_confirmed_count
 
     def reject_if_not_ahead(root, code, record):
         try:
             saved = current_saved_iterator(root, code)
         except (OSError, ValueError) as ex:
-            show_error(f"Could not verify GP: {ex}")
+            show_error(ui_text('error_235', ex=ex))
             return True
         if record["index"] <= saved:
             show_error(
-                f"Iterator {record['index']} is not ahead of GP {saved}. "
-                f"Only upgrades at iterator {saved + 1} or later can be targeted."
+                ui_text('error_236', **{"record['index']": record['index']}, saved=saved, **{'saved + 1': saved + 1})
             )
             return True
         return False
@@ -162,19 +162,17 @@ def weapon_table_visualizer_view(
                         render()
                         page.update()
                 except (OSError, ValueError) as ex:
-                    show_error(f"Could not refresh targeted weapon highlights: {ex}")
+                    show_error(ui_text('error_237', ex=ex))
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Add to Targeted Weapon List?"),
+            title=ft.Text(ui_text('title_015')),
             content=ft.Text(
-                f"Profile: {code}\n{weapon} / {element}\nIterator: {record['index']}\n"
-                f"Primary: {record['primary']}\nSecondary: {record['secondary']}\n\n"
-                "Add this record to this profile's Targeted Weapon List?"
+                ui_text('text_149', code=code, weapon=weapon, element=element, **{"record['index']": record['index']}, **{"record['primary']": record['primary']}, **{"record['secondary']": record['secondary']})
             ),
             actions=[
-                ft.TextButton("Cancel", on_click=lambda _: page.close(dialog)),
-                ft.ElevatedButton("Add weapon", on_click=confirm),
+                ft.TextButton(ui_text('button_063'), on_click=lambda _: page.close(dialog)),
+                ft.ElevatedButton(ui_text('button_064'), on_click=confirm),
             ],
         )
         page.open(dialog)
@@ -205,7 +203,7 @@ def weapon_table_visualizer_view(
                 color=ft.Colors.BLACK if emphasized else (ft.Colors.AMBER if header else None),
                 max_lines=1,
                 overflow=ft.TextOverflow.ELLIPSIS,
-                tooltip=text if text != "Unknown" else "No recorded result at this iterator.",
+                tooltip=text if text != "Unknown" else ui_text('tooltip_047'),
             ),
             width=width,
             height=height,
@@ -314,7 +312,7 @@ def weapon_table_visualizer_view(
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ))
         selector_summary.value = (
-            f"{len(state['selected'])} of {len(state['tables'])} populated tables selected"
+            ui_text('text_150', **{"len(state['selected'])": len(state['selected'])}, **{"len(state['tables'])": len(state['tables'])})
         )
 
     def render():
@@ -331,8 +329,8 @@ def weapon_table_visualizer_view(
         if data is None:
             return
         if not state["selected"]:
-            status.value = "Select one or more populated Weapon_Elements to view their rows."
-            page_label.value = "No tables selected"
+            status.value = ui_text('status_050')
+            page_label.value = ui_text('label_044')
             previous_button.disabled = True
             next_button.disabled = True
             return
@@ -352,16 +350,16 @@ def weapon_table_visualizer_view(
         for index in visible:
             saved = index == state["saved"]
             index_body.controls.append(make_row([make_cell(
-                f"{index}  ·  SAVED" if saved else str(index), INDEX_WIDTH,
+                ui_text('text_151', index=index) if saved else str(index), INDEX_WIDTH,
                 emphasized=saved, height=ROW_HEIGHT, bold=True,
             )], saved=saved))
 
         end = start + len(visible)
-        page_label.value = f"Rows {start + 1}–{end} of {len(indices)}"
+        page_label.value = ui_text('label_045', **{'start + 1': start + 1}, end=end, **{'len(indices)': len(indices)})
         previous_button.disabled = start == 0
         next_button.disabled = end >= len(indices)
         status.value = (
-            f"Showing {len(visible)} aligned rows. Unknown cells have no saved result."
+            ui_text('status_051', **{'len(visible)': len(visible)})
         )
 
     def toggle_table(name, enabled):
@@ -401,27 +399,27 @@ def weapon_table_visualizer_view(
     def jump_to_iterator(_):
         value = (jump_input.value or "").strip()
         if not re.fullmatch(r"[0-9]+", value):
-            status.value = "Enter a non-negative whole-number iterator to jump."
+            status.value = ui_text('status_052')
             page.update()
             return
         if state["data"] is None:
-            status.value = "Choose a Character Profile before jumping to an iterator."
+            status.value = ui_text('status_053')
             page.update()
             return
         if not state["selected"]:
-            status.value = "Select at least one populated Weapon_Element before jumping."
+            status.value = ui_text('status_054')
             page.update()
             return
         try:
             state["jump"] = int(value)
         except ValueError:
-            status.value = "That iterator is too large to jump to."
+            status.value = ui_text('status_055')
             page.update()
             return
         state["start"] = page_start(selected_indices(), state["jump"])
         render()
         status.value = (
-            f"Viewing iterator {state['jump']}; this view-only jump does not change GP."
+            ui_text('status_056', **{"state['jump']": state['jump']})
         )
         page.update()
 
@@ -449,8 +447,8 @@ def weapon_table_visualizer_view(
         if current_profile is None:
             saved_count.value = "GP: —"
             saved_note.value = ""
-            selector_summary.value = "No profile selected"
-            status.value = "Choose a Character Profile above to load its saved weapon tables."
+            selector_summary.value = ui_text('text_152')
+            status.value = ui_text('status_057')
             page_label.value = "No profile selected"
             previous_button.disabled = next_button.disabled = True
             page.update()
@@ -477,13 +475,13 @@ def weapon_table_visualizer_view(
                         )
         except (OSError, ValueError, TypeError) as ex:
             targets.clear()
-            saved_count.value = "GP: unavailable"
+            saved_count.value = ui_text('text_153')
             saved_note.value = ""
-            status.value = f"Could not load Weapon Table Visualizer data: {ex}"
-            selector_summary.value = "Table data could not be loaded"
-            page_label.value = "Data unavailable"
+            status.value = ui_text('error_238', ex=ex)
+            selector_summary.value = ui_text('error_239')
+            page_label.value = ui_text('label_046')
             table_body.controls.clear()
-            show_error(f"Could not load Weapon Table Visualizer: {ex}")
+            show_error(ui_text('error_240', ex=ex))
             page.update()
             return
 
@@ -493,21 +491,20 @@ def weapon_table_visualizer_view(
             name for name in data.headers[1:]
             if any(row.get(name) for row in data.data.values())
         ]
-        state["selected"] = set(state["tables"])
-        saved_count.value = f"GP: {state['saved']}"
+        saved_count.value = ui_text('text_154', **{"state['saved']": state['saved']})
         next_upgrade = state["saved"] + 1
         saved_note.value = (
-            f"The next upgrade is {next_upgrade}. "
+            ui_text('text_155', next_upgrade=next_upgrade)
             + (
-                "GP 0 is before the first roll."
+                ui_text('text_156')
                 if state["saved"] == 0 else
-                "The amber band marks GP, not the next upgrade."
+                ui_text('text_157')
             )
         )
         if not state["tables"]:
-            selector_summary.value = "No populated tables"
-            status.value = "This profile has no populated Weapon_Elements in its JSON results."
-            page_label.value = "No data"
+            selector_summary.value = ui_text('text_158')
+            status.value = ui_text('status_058')
+            page_label.value = ui_text('label_047')
             previous_button.disabled = next_button.disabled = True
             rebuild_selector()
             page.update()
@@ -521,10 +518,10 @@ def weapon_table_visualizer_view(
         "/visualize",
         [
             ft.AppBar(
-                title=ft.Text("Weapon Table Visualizer"),
+                title=ft.Text(ui_text('title_016')),
                 leading=ft.IconButton(
                     ft.Icons.ARROW_BACK,
-                    tooltip="Main menu",
+                    tooltip=ui_text('tooltip_048'),
                     on_click=lambda _: page.go("/"),
                 ),
             ),
@@ -534,29 +531,27 @@ def weapon_table_visualizer_view(
                     saved_count,
                     saved_note,
                     ft.Text(
-                        "Amber row = GP. Yellow cells = saved targeted weapons.",
+                        ui_text('text_159'),
                         color=ft.Colors.GREY_400,
                     ),
                     ft.Text(
-                        "Filtering, paging, and jumps are view-only; profile and weapon-result JSON are not changed.",
+                        ui_text('text_160'),
                         color=ft.Colors.GREY_400,
                     ),
                     ft.Text(
-                        "Right-click a known weapon cell ahead of GP to review and confirm adding it to "
-                        "that profile's Targeted Weapon List. Unknown cells and cells at or before GP "
-                        "cannot be targeted.",
+                        ui_text('error_241'),
                         color=ft.Colors.GREY_400,
                     ),
                     ft.Text(
-                        "Left-click and drag anywhere on the table to pan it. Reset pan returns to the top-left corner.",
+                        ui_text('text_161'),
                         color=ft.Colors.GREY_400,
                     ),
                     ft.Row(
                         [
-                            ft.Text("Weapon_Elements", weight=ft.FontWeight.BOLD),
+                            ft.Text(ui_text('text_162'), weight=ft.FontWeight.BOLD),
                             selector_summary,
-                            ft.TextButton("Select all", on_click=select_all),
-                            ft.TextButton("Clear all", on_click=clear_all),
+                            ft.TextButton(ui_text('button_065'), on_click=select_all),
+                            ft.TextButton(ui_text('button_066'), on_click=clear_all),
                         ],
                         wrap=True,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -571,14 +566,14 @@ def weapon_table_visualizer_view(
                             previous_button,
                             page_label,
                             next_button,
-                            ft.OutlinedButton("Go to saved position", on_click=go_to_saved),
-                            ft.OutlinedButton("Reset pan", icon=ft.Icons.CENTER_FOCUS_STRONG, on_click=reset_pan),
+                            ft.OutlinedButton(ui_text('button_067'), on_click=go_to_saved),
+                            ft.OutlinedButton(ui_text('button_068'), icon=ft.Icons.CENTER_FOCUS_STRONG, on_click=reset_pan),
                         ],
                         wrap=True,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     ft.Row(
-                        [jump_input, ft.ElevatedButton("Jump to iterator", on_click=jump_to_iterator)],
+                        [jump_input, ft.ElevatedButton(ui_text('button_069'), on_click=jump_to_iterator)],
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     status,

@@ -2,6 +2,7 @@ from pathlib import Path
 
 from .config import ELEMENTS, TABLE_FILE_NAME, WEAPONS
 from .table_manager import TableManager
+from .ui_strings import ui_text
 
 
 class WeaponTables:
@@ -13,7 +14,7 @@ class WeaponTables:
         combined = TableManager(output_dir, filename, strict_load=True)
         allowed = {f"{weapon}_{element}" for weapon in WEAPONS for element in ELEMENTS}
         if not set(combined.headers[1:]) <= allowed:
-            raise ValueError(f"Unrecognized weapon/element columns in {combined.filepath}.")
+            raise ValueError(ui_text('error_242', **{'combined.filepath': combined.filepath}))
         self.tables: dict[str, TableManager] = {}
         pending_imports = []
         for weapon in WEAPONS:
@@ -22,7 +23,7 @@ class WeaponTables:
             if (folder / filename).exists():
                 table = TableManager(folder, filename, strict_load=True)
                 if not set(table.headers[1:]) <= set(columns):
-                    raise ValueError(f"Unexpected columns in weapon table: {table.filepath}")
+                    raise ValueError(ui_text('error_243', **{'table.filepath': table.filepath}))
                 self.tables[weapon] = table
             else:
                 imported = [column for column in columns if column in combined.headers]
@@ -42,7 +43,7 @@ class WeaponTables:
 
     def for_weapon(self, weapon: str) -> TableManager:
         if weapon not in WEAPONS:
-            raise ValueError(f"Invalid weapon: {weapon}")
+            raise ValueError(ui_text('error_244', weapon=weapon))
         if weapon not in self.tables:
             self.tables[weapon] = TableManager(
                 self.output_dir / weapon, self.filename, strict_load=True,

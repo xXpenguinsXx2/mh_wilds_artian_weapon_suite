@@ -15,6 +15,10 @@ RELEASE_FILES = (
     "data/master_gl.parquet",
     "data/backgrounds/white-sands.jpg", "data/backgrounds/hoh-rainforest.jpg",
     "data/backgrounds/kilauea.jpg",
+    "data/gui/errors.json", "data/gui/warnings.json", "data/gui/buttons.json",
+    "data/gui/titles.json", "data/gui/labels.json", "data/gui/tooltips.json",
+    "data/gui/hints.json", "data/gui/options.json", "data/gui/statuses.json",
+    "data/gui/help.json", "data/gui/text.json",
 )
 
 LAUNCHER = r"""@echo off

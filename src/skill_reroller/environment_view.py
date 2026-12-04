@@ -16,6 +16,7 @@ from .ocr_handler import OCRHandler
 from .profiles import MIN_REROLL_DELAY
 from .screen_reader import ScreenReader
 from .utils import closest_skill, confident_skill
+from .ui_strings import ui_text
 
 DELAY_TEST_START = 5.0
 DELAY_TEST_STEP = 0.5
@@ -49,7 +50,7 @@ def measure_reroll_delay(
             revealed, note = not ocr.has_unrevealed_skills(image), ""
         except RuntimeError as ex:
             revealed, note = False, str(ex)
-        result = DelayStep(delay, revealed, note or ("" if revealed else "????? still showing"))
+        result = DelayStep(delay, revealed, note or ("" if revealed else ui_text('text_023')))
         results.append(result)
         if on_step is not None:
             on_step(result)
@@ -68,15 +69,20 @@ def environment_view(
     page, work_lock, show_error, show_status, *, save_reroll_delay=None, on_reroll_started=None,
     appearance: ft.Control | None = None, storage: ft.Control | None = None,
 ):
+    preset_labels = {
+        "1080p": ui_text("option_005"),
+        "1440p": ui_text("option_006"),
+        "Custom": ui_text("text_028"),
+    }
     preset = ft.Dropdown(
-        label="Skill capture preset",
-        options=[ft.dropdown.Option(value) for value in (*SKILL_PRESETS, "Custom")],
+        label=ui_text('label_020'),
+        options=[ft.dropdown.Option(value, preset_labels[value]) for value in (*SKILL_PRESETS, "Custom")],
     )
     coordinates = [
         ft.TextField(label=label, expand=True)
-        for label in ("Left (0-1)", "Top (0-1)", "Right (0-1)", "Bottom (0-1)")
+        for label in (ui_text('text_024'), ui_text('text_025'), ui_text('text_026'), ui_text('text_027'))
     ]
-    status = ft.Text("Open the skill result screen in-game before selecting or testing. No reroll inputs are sent.")
+    status = ft.Text(ui_text('status_001'))
     preview = ft.Image(visible=False, fit=ft.ImageFit.CONTAIN)
     ocr_result = ft.Text("", selectable=True)
 
@@ -112,19 +118,19 @@ def environment_view(
 
     def save(e):
         if work_lock.locked():
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_045'))
             return
         try:
             save_environment(read_fields())
-            show_status("Global capture settings saved. New captures use this skill region immediately.")
+            show_status(ui_text('status_002'))
         except (OSError, ValueError, TypeError) as ex:
-            show_error(f"Could not save capture settings: {ex}")
+            show_error(ui_text('error_046', ex=ex))
 
     def background(action):
         try:
             settings = read_fields() if action == "test" else None
         except (ValueError, TypeError) as ex:
-            show_error(f"Invalid skill region: {ex}")
+            show_error(ui_text('error_047', ex=ex))
             return
         if not work_lock.acquire(blocking=False):
             show_error("Wait for the current operation to finish.")
@@ -133,7 +139,7 @@ def environment_view(
         for control in locked:
             control.disabled = True
         clear_test()
-        status.value = "Focusing the game and capturing the primary screen..."
+        status.value = ui_text('status_003')
         page.update()
 
         def run():
@@ -146,43 +152,42 @@ def environment_view(
                 if action == "select":
                     area = select_skill_region(image)
                     if area is None:
-                        status.value = "Selection cancelled. No settings changed."
+                        status.value = ui_text('status_004')
                     else:
                         set_fields(CaptureEnvironment("Custom", area))
-                        status.value = "Custom region selected. Test OCR, then Save settings to apply."
+                        status.value = ui_text('status_005')
                 else:
                     crop = reader.crop_from_rect(image, settings.skill_area)
                     if crop.size <= 3:
-                        raise ValueError("Skill region is empty or too small on this screen.")
+                        raise ValueError(ui_text('error_048'))
                     ok, data = cv2.imencode(".png", crop)
                     if not ok:
-                        raise OSError("Could not encode the capture preview.")
+                        raise OSError(ui_text('error_049'))
                     preview.src_base64 = base64.b64encode(data.tobytes()).decode("ascii")
                     preview.visible = True
                     texts = OCRHandler().extract_text(crop, skill_lines=True)
-                    lines = [f"OCR read: {texts!r}", "OCR Likeness %:"]
+                    lines = [ui_text('text_030', texts=texts), ui_text('text_031')]
                     for index, (label, skills) in enumerate((
                         ("Primary", SERIES_SKILLS), ("Secondary", GROUP_SKILLS),
                     )):
                         match, score = closest_skill(texts[index], skills) if len(texts) > index else (None, 0)
-                        lines.append(f"    {label}: {score:.2%} ({match})" if match else f"    {label}: N/A")
+                        lines.append(ui_text('text_032', label=label, score=score, match=match) if match else ui_text('text_033', label=label))
                     accepted = len(texts) == 2 and all(
                         confident_skill(text, skills) is not None
                         for text, skills in zip(texts, (SERIES_SKILLS, GROUP_SKILLS))
                     )
                     lines.append(
-                        "Both skills meet the current auto-accept rule (>90% likeness). Verify the image."
-                        if accepted else "Uncertain / unreadable: adjust the region or verify skills manually."
+                        ui_text('text_034')
+                        if accepted else ui_text('text_035')
                     )
                     ocr_result.value = "\n".join(lines)
                     height, width = image.shape[:2]
                     status.value = (
-                        f"Tested on {width} x {height}; skill crop {crop.shape[1]} x {crop.shape[0]}. "
-                        "Test uses the displayed settings, not necessarily the saved settings."
+                        ui_text('status_006', width=width, height=height, **{'crop.shape[1]': crop.shape[1]}, **{'crop.shape[0]': crop.shape[0]})
                     )
             except Exception as ex:
                 logging.getLogger(__name__).exception("Capture calibration failed")
-                status.value = f"Calibration failed: {ex}"
+                status.value = ui_text('error_050', ex=ex)
                 show_error(status.value)
             finally:
                 for control in locked:
@@ -204,19 +209,18 @@ def environment_view(
         for control in locked:
             control.disabled = True
         found_delay["value"] = None
-        save_delay_button.text = "Save minimum delay to profile"
+        save_delay_button.text = ui_text('button_008')
         delay_results.value = ""
         delay_status.value = (
-            f"Rerolling from {DELAY_TEST_START:g} s down in {DELAY_TEST_STEP:g} s steps. "
-            f"Press {STOP_KEY.title()} to stop after the current step."
+            ui_text('status_007', DELAY_TEST_START=DELAY_TEST_START, DELAY_TEST_STEP=DELAY_TEST_STEP, **{'STOP_KEY.title()': STOP_KEY.title()})
         )
         delay_status.color = None
         page.update()
         lines = []
 
         def show_step(result: DelayStep):
-            outcome = "revealed" if result.revealed else f"FAILED ({result.note})"
-            lines.append(f"{result.delay:.1f} s: {outcome}")
+            outcome = "revealed" if result.revealed else ui_text('error_051', **{'result.note': result.note})
+            lines.append(ui_text('text_036', **{'result.delay': result.delay}, outcome=outcome))
             delay_results.value = "\n".join(lines)
             page.update()
 
@@ -238,28 +242,26 @@ def environment_view(
                 found_delay["value"] = lowest
                 if lowest is None:
                     delay_status.value = (
-                        f"Skills were not revealed even at {DELAY_TEST_START:g} s. "
-                        "Check the skill region with Test OCR readability."
-                        if results else "Delay test stopped before any reroll."
+                        ui_text('status_008', DELAY_TEST_START=DELAY_TEST_START)
+                        if results else ui_text('status_009')
                     )
                     delay_status.color = ft.Colors.RED if results else ft.Colors.AMBER
                 else:
                     reached_floor = results[-1].revealed and not stopped
                     delay_status.value = (
-                        f"Minimum workable delay: {lowest:g} s"
-                        + (f" (the lowest allowed value)." if reached_floor else ".")
-                        + (" Stopped early." if stopped else "")
-                        + " Timing can vary; adding 0.5 s gives a safety margin."
+                        ui_text('status_010', lowest=lowest)
+                        + (ui_text('status_011') if reached_floor else ".")
+                        + (ui_text('status_012') if stopped else "")
+                        + ui_text('status_013')
                     )
                     delay_status.color = ft.Colors.GREEN
-                    save_delay_button.text = f"Save {lowest:g} s to profile"
+                    save_delay_button.text = ui_text('button_009', lowest=lowest)
                 delay_status.value += (
-                    f" {len(results)} real reroll(s) were used: reload your save without "
-                    "saving before capturing."
+                    ui_text('warning_001', **{'len(results)': len(results)})
                 )
             except Exception as ex:
                 logging.getLogger(__name__).exception("Reroll delay test failed")
-                delay_status.value = f"Delay test failed: {ex}"
+                delay_status.value = ui_text('error_052', ex=ex)
                 delay_status.color = ft.Colors.RED
                 show_error(delay_status.value)
             finally:
@@ -276,24 +278,23 @@ def environment_view(
             return
         try:
             name = save_reroll_delay(found_delay["value"])
-            show_status(f"Reroll delay {found_delay['value']:g} s saved to profile {name}.")
+            show_status(ui_text('status_014', **{"found_delay['value']": found_delay['value']}, name=name))
         except (OSError, ValueError) as ex:
-            show_error(f"Could not save reroll delay: {ex}")
+            show_error(ui_text('error_053', ex=ex))
 
     delay_test_button = ft.ElevatedButton(
-        "Run delay test", icon=ft.Icons.TIMER, on_click=run_delay_test,
-        tooltip="Reroll repeatedly, lowering the wait each time, until the skills are still "
-        "unrevealed (?????) when the screenshot is taken.",
+        ui_text('button_010'), icon=ft.Icons.TIMER, on_click=run_delay_test,
+        tooltip=ui_text('tooltip_002'),
     )
     save_delay_button = ft.ElevatedButton(
-        "Save minimum delay to profile", icon=ft.Icons.SAVE, on_click=save_found_delay,
+        ui_text('button_008'), icon=ft.Icons.SAVE, on_click=save_found_delay,
         disabled=True, visible=save_reroll_delay is not None,
-        tooltip="Save the minimum workable delay as the selected profile's Reroll delay.",
+        tooltip=ui_text('tooltip_003'),
     )
 
-    select_button = ft.ElevatedButton("Select custom region", on_click=lambda _: background("select"))
-    test_button = ft.ElevatedButton("Test OCR readability", on_click=lambda _: background("test"))
-    save_button = ft.ElevatedButton("Save settings", on_click=save)
+    select_button = ft.ElevatedButton(ui_text('button_011'), on_click=lambda _: background("select"))
+    test_button = ft.ElevatedButton(ui_text('button_012'), on_click=lambda _: background("test"))
+    save_button = ft.ElevatedButton(ui_text('button_013'), on_click=save)
     try:
         set_fields(load_environment(COORDINATES["SKILL_AREA"]))
     except (OSError, ValueError) as ex:
@@ -303,49 +304,37 @@ def environment_view(
 
     return ft.View("/settings", [
         ft.AppBar(
-            title=ft.Text("Environment Settings"),
+            title=ft.Text(ui_text('title_001')),
             leading=ft.IconButton(ft.Icons.ARROW_BACK, on_click=lambda _: page.go("/")),
         ),
         ft.ListView(controls=[
             *(
-                [ft.Text("Storage", size=22, weight=ft.FontWeight.BOLD), storage, ft.Divider()]
+                [ft.Text(ui_text('text_037'), size=22, weight=ft.FontWeight.BOLD), storage, ft.Divider()]
                 if storage is not None else []
             ),
             *(
-                [ft.Text("Appearance", size=22, weight=ft.FontWeight.BOLD), appearance, ft.Divider()]
+                [ft.Text(ui_text('text_038'), size=22, weight=ft.FontWeight.BOLD), appearance, ft.Divider()]
                 if appearance is not None else []
             ),
-            ft.Text("Global skill capture settings", size=22, weight=ft.FontWeight.BOLD),
+            ft.Text(ui_text('text_039'), size=22, weight=ft.FontWeight.BOLD),
             ft.Text(
-                "Applies to OCR Auto Capture, manual capture, and Find My Position for every profile. "
-                "Only the two-line weapon skill region is configured here; material-count areas are unchanged. "
-                "Capture uses the primary display, not a game-window-relative crop."
+                ui_text('text_040')
             ),
             preset,
             ft.Text(
-                "1080p (1920 x 1080) and 1440p (2560 x 1440) use the same normalized 16:9 layout. "
-                "These are scaled starting points, not independently verified game/HUD layouts. "
-                "Use borderless/fullscreen on the primary display and Test OCR. Custom regions also "
-                "scale with the screen, but must be recalibrated if HUD scale or window placement changes."
+                ui_text('text_041')
             ),
             ft.Row(coordinates[:2]), ft.Row(coordinates[2:]),
             select_button,
-            ft.Text("Custom selection: drag around BOTH skill lines on the frozen screenshot. "
-                    "Enter/Space accepts; C/Esc cancels. Selecting or testing does not save settings."),
+            ft.Text(ui_text('text_042')),
             test_button, save_button, status, preview, ocr_result,
             ft.Divider(),
-            ft.Text("Reroll delay test", size=22, weight=ft.FontWeight.BOLD),
+            ft.Text(ui_text('text_043'), size=22, weight=ft.FontWeight.BOLD),
             ft.Text(
-                f"Finds the shortest wait after a reroll before the skills are readable. Starting at "
-                f"{DELAY_TEST_START:g} s, it rerolls, waits, and checks the skill region, lowering the "
-                f"wait by {DELAY_TEST_STEP:g} s each time until the screenshot still shows ????? "
-                f"(or {MIN_REROLL_DELAY:g} s is reached). Each result is discarded with No."
+                ui_text('text_044', DELAY_TEST_START=DELAY_TEST_START, DELAY_TEST_STEP=DELAY_TEST_STEP, MIN_REROLL_DELAY=MIN_REROLL_DELAY)
             ),
             ft.Text(
-                "This uses REAL rerolls: each step consumes reroll materials and advances the weapon's "
-                "in-game reroll sequence. Open the Artian reroll screen (where Capture Rerolls starts) "
-                "on a save you can reload, then reload without saving afterwards so your Current "
-                "Position (GP) still matches the game.",
+                ui_text('warning_002'),
                 color=ft.Colors.AMBER,
             ),
             ft.Row([delay_test_button, save_delay_button], spacing=10),

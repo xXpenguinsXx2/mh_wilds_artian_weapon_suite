@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "tooltips": {
+    "tooltip_001": {
+      "text": "Main menu",
+      "source": "src/skill_reroller/armory_view.py:608"
+    },
+    "tooltip_002": {
+      "text": "Reroll repeatedly, lowering the wait each time, until the skills are still unrevealed (?????) when the screenshot is taken.",
+      "source": "src/skill_reroller/environment_view.py:285"
+    },
+    "tooltip_003": {
+      "text": "Save the minimum workable delay as the selected profile's Reroll delay.",
+      "source": "src/skill_reroller/environment_view.py:291"
+    },
+    "tooltip_004": {
+      "text": "Root folder for profiles.json and each profile's captures and weapon JSON files. Saving a different folder loads its profiles and clears the capture TP.",
+      "source": "src/skill_reroller/gui.py:112"
+    },
+    "tooltip_005": {
+      "text": "Choose an output folder",
+      "source": "src/skill_reroller/gui.py:118"
+    },
+    "tooltip_006": {
+      "text": "Select the weapon shown in-game. This determines the capture folder, filename alias, and weapon JSON; it does not select a weapon in the game.",
+      "source": "src/skill_reroller/gui.py:136"
+    },
+    "tooltip_007": {
+      "text": "Select the weapon's element or status effect. This determines the capture folder and filename code; it does not change the game.",
+      "source": "src/skill_reroller/gui.py:150"
+    },
+    "tooltip_008": {
+      "text": "Keep each character's captures and weapon results separate. The code beside the name is the last six characters of its UUID. Loads that character's last capture counts.",
+      "source": "src/skill_reroller/gui.py:158"
+    },
+    "tooltip_009": {
+      "text": "Global Position (GP): this profile's saved position, not unsaved scouting progress.",
+      "source": "src/skill_reroller/gui.py:166"
+    },
+    "tooltip_010": {
+      "text": "Global Position (GP): the saved position. Select a finder result to update it.",
+      "source": "src/skill_reroller/gui.py:175"
+    },
+    "tooltip_011": {
+      "text": "If older named captures exist in this output folder, using the same character name moves them into the new profile's folder.",
+      "source": "src/skill_reroller/gui.py:292"
+    },
+    "tooltip_012": {
+      "text": "Number of rerolls already completed at your saved in-game position (read-only). Set it with Find My Position. Auto capture starts at GP + 1 unless a TP is entered. Manual Capture uses GP exactly when TP is blank.",
+      "source": "src/skill_reroller/gui.py:335"
+    },
+    "tooltip_013": {
+      "text": "Temporary Position (TP): the position to record in the next PNG. This does not advance or rewind the game. After a successful manual capture, or an auto run stopped with Alt+Q or completed without returning to title, this becomes the last saved index + 1. Cleared when the profile, output folder, weapon, element, or GP changes. Check the in-game position before continuing.",
+      "source": "src/skill_reroller/gui.py:350"
+    },
+    "tooltip_014": {
+      "text": "Validate this profile's ledger and weapon result JSON files. No CSV files are created.",
+      "source": "src/skill_reroller/gui.py:425"
+    },
+    "tooltip_015": {
+      "text": "Total rerolls to capture after GP; the run ends at GP + this value. When resuming at a later TP, only the remaining rerolls up to that final index are captured. Enter 0 to run until stopped or an error occurs. Materials are not checked at startup and do not change the target. Saved for this profile when automatic capture starts. This does not affect Manual Capture.",
+      "source": "src/skill_reroller/gui.py:457"
+    },
+    "tooltip_016": {
+      "text": "Seconds to wait after each reroll before taking the screenshot, so the skill reveal animation can finish. Allowed range {MIN_REROLL_DELAY:g}-{MAX_REROLL_DELAY:g}. Lower values capture faster; if the animation has not finished, the question-mark safety check stops the run. Locked while a capture is running. Saved for this profile when automatic capture starts; Environment Settings can measure the lowest working delay.",
+      "source": "src/skill_reroller/gui.py:475"
+    },
+    "tooltip_017": {
+      "text": "After normal completion, return to title without saving in-game changes. Saved PNGs remain on disk. Skipped after Alt+Q or an error. Applies to all automatic captures and is saved separately for this profile.",
+      "source": "src/skill_reroller/gui.py:494"
+    },
+    "tooltip_018": {
+      "text": "Start automatic rerolls and save each skill-area PNG. Use Process Profile Captures afterward to update the weapon JSON. Alt+Q finishes any started capture before stopping.",
+      "source": "src/skill_reroller/gui.py:511"
+    },
+    "tooltip_019": {
+      "text": "Reset TP to GP after reloading",
+      "source": "src/skill_reroller/gui.py:717"
+    },
+    "tooltip_020": {
+      "text": "Available after an auto capture is stopped with {STOP_KEY.title()}. Focuses Monster Hunter Wilds and plays the same return-to-title macro a completed run uses, so you exit without saving. Start from the reroll menu where the run stopped.",
+      "source": "src/skill_reroller/gui.py:1045"
+    },
+    "tooltip_021": {
+      "text": "Save the displayed skill area without rerolling. Uses TP, or GP exactly when blank (minimum 1), then advances the capture TP. Overwrites the same filename. Ensure skills are fully revealed; no OCR check is performed. Return to the reroll menu manually before auto capture.",
+      "source": "src/skill_reroller/gui.py:1105"
+    },
+    "tooltip_022": {
+      "text": "Choose the primary (top / series) skill shown in this screenshot.",
+      "source": "src/skill_reroller/gui.py:1127"
+    },
+    "tooltip_023": {
+      "text": "Choose the secondary (bottom / group) skill shown in this screenshot.",
+      "source": "src/skill_reroller/gui.py:1133"
+    },
+    "tooltip_024": {
+      "text": "Text similarity to the closest valid skill, not OCR confidence. Scores describe the original OCR read and do not change with your selections.",
+      "source": "src/skill_reroller/gui.py:1167"
+    },
+    "tooltip_025": {
+      "text": "Delete every processed, unchanged PNG in this profile (all weapons and elements). Unprocessed PNGs are kept.",
+      "source": "src/skill_reroller/gui.py:1382"
+    },
+    "tooltip_026": {
+      "text": "Open the suite's Process Profile Captures tool to read saved PNGs with OCR, review uncertain reads, and clean up processed PNGs.",
+      "source": "src/skill_reroller/gui.py:1389"
+    },
+    "tooltip_027": {
+      "text": "Previous result index",
+      "source": "src/skill_reroller/gui.py:1476"
+    },
+    "tooltip_028": {
+      "text": "Next result index",
+      "source": "src/skill_reroller/gui.py:1483"
+    },
+    "tooltip_029": {
+      "text": "Coming soon",
+      "source": "src/skill_reroller/gui.py:1709"
+    },
+    "tooltip_030": {
+      "text": "Optional weapon filter. Leave blank to search all recorded weapons.",
+      "source": "src/skill_reroller/gui.py:1732"
+    },
+    "tooltip_031": {
+      "text": "Optional element filter. Select a weapon to see its recorded elements.",
+      "source": "src/skill_reroller/gui.py:1740"
+    },
+    "tooltip_032": {
+      "text": "Optional primary skill filter.",
+      "source": "src/skill_reroller/gui.py:1818"
+    },
+    "tooltip_033": {
+      "text": "Optional secondary skill filter.",
+      "source": "src/skill_reroller/gui.py:1826"
+    },
+    "tooltip_034": {
+      "text": "Save this weapon to this character's persistent target list.",
+      "source": "src/skill_reroller/gui.py:1966"
+    },
+    "tooltip_035": {
+      "text": "Find saved weapon results matching any selected skill combination.",
+      "source": "src/skill_reroller/gui.py:2004"
+    },
+    "tooltip_036": {
+      "text": "Back",
+      "source": "src/skill_reroller/gui.py:2022"
+    },
+    "tooltip_037": {
+      "text": "Clear weapon filter",
+      "source": "src/skill_reroller/gui.py:2039"
+    },
+    "tooltip_038": {
+      "text": "Clear element filter",
+      "source": "src/skill_reroller/gui.py:2044"
+    },
+    "tooltip_039": {
+      "text": "Process new or changed PNGs in the checked weapon and element groups without exporting CSV.",
+      "source": "src/skill_reroller/gui.py:2310"
+    },
+    "tooltip_040": {
+      "text": "Export saved ledger and JSON results to CSV. No OCR is run.",
+      "source": "src/skill_reroller/gui.py:2316"
+    },
+    "tooltip_041": {
+      "text": "Save all processed results as [6-Hash]_gl.parquet and a matching CSV for spot checks.",
+      "source": "src/skill_reroller/gui.py:2321"
+    },
+    "tooltip_042": {
+      "text": "Where to save your submission locally.",
+      "source": "src/skill_reroller/gui.py:2325"
+    },
+    "tooltip_043": {
+      "text": "Compile this profile and save a local copy ready to share with the maintainers.",
+      "source": "src/skill_reroller/gui.py:2331"
+    },
+    "tooltip_044": {
+      "text": "Compare processed results against the local master and preview new skill pairs.",
+      "source": "src/skill_reroller/gui.py:2336"
+    },
+    "tooltip_045": {
+      "text": "Environment settings",
+      "source": "src/skill_reroller/gui.py:2753"
+    },
+    "tooltip_046": {
+      "text": "Main menu",
+      "source": "src/skill_reroller/gui.py:3079"
+    },
+    "tooltip_047": {
+      "text": "No recorded result at this iterator.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:208"
+    },
+    "tooltip_048": {
+      "text": "Main menu",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:527"
+    }
+  }
+}

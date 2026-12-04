@@ -50,6 +50,8 @@ Existing uncertain finder candidates, incomplete-window handling, and master rev
 
 Ask what a capability helps a hunter or researcher accomplish. Finding an outcome, recovering a position, inspecting a pattern, comparing alternatives, or exporting understandable data are all legitimate outcomes.
 
+New GUI text belongs in the appropriate `data/gui` dictionary and should be linked to its control via `ui_text`; see [agent instructions](AGENT_INSTRUCTIONS.md). This keeps wording maintainable without making display labels authoritative game or saved-data identifiers.
+
 The project's disciplines have equal strategic standing. That does not require equal implementation effort or simultaneous delivery, and it does not establish priorities from whichever screen exists today.
 
 ## 6. Support informed choices without obscuring player control
@@ -120,7 +122,7 @@ This is a conceptual model, not a required deployment topology or development se
 
 - Automatic and manual screenshot capture.
 - Deferred OCR with canonical matching and explicit review.
-- Direct No OCR skill entry and correction.
+- Direct manual skill entry and correction with Auto off.
 - Supported legacy record/migration paths.
 - Local staging of processed profile contributions.
 
@@ -243,7 +245,7 @@ These are existing decisions that support the vision. Their presence is not a cl
 |---|---|---|
 | Structured results separate from screenshot pixels | Search and analysis can use recorded knowledge without requiring every original image or live game interaction. | [WeaponResults](src/skill_reroller/weapon_results.py). |
 | Acquisition separated from deferred processing | Observations can be collected, reviewed, and corrected at different times; capture implementation need not define every downstream utility. | [Capture processor](src/skill_reroller/capture_batch.py), [GUI workflows](src/skill_reroller/gui.py). |
-| Direct manual entry | Participation and knowledge entry are not inherently tied to OCR or automated gameplay inputs. | [Manual results](src/skill_reroller/weapon_results.py), [No OCR UI](src/skill_reroller/gui.py). |
+| Direct manual entry | Participation and knowledge entry are not inherently tied to OCR or automated gameplay inputs. | [Manual results](src/skill_reroller/weapon_results.py), [manual-entry UI](src/skill_reroller/gui.py). |
 | Profile base ledger plus active corrections | Consolidated knowledge can coexist with incremental additions and corrections without requiring every reader to scan raw captures. | [Result overlay](src/skill_reroller/weapon_results.py), [profile compaction](src/skill_reroller/profile_report.py). |
 | Pattern-based alignment and explicit review states | Independently numbered observations can contribute to shared coverage; ambiguity and disagreement are represented rather than silently discarded. | [Master alignment](src/skill_reroller/master_table.py). |
 | Structured exports | Parquet and CSV give researchers and potential future consumers practical access outside the present desktop UI. | [Profile reports/ledgers](src/skill_reroller/profile_report.py). |

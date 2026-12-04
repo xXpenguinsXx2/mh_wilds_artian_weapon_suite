@@ -6,6 +6,7 @@ import pyarrow.parquet as pq
 
 from .config import GROUP_SKILLS, SERIES_SKILLS
 from .weapon_results import UNKNOWN
+from .ui_strings import ui_text
 
 
 class PositionRow(TypedDict):
@@ -20,7 +21,7 @@ class PositionFinder:
     def __init__(self, records: Mapping[str, PositionRow]):
         self.rows = {record["index"]: record for record in records.values()}
         if not self.rows:
-            raise ValueError("This profile/weapon/element has no recorded results. Process captures first.")
+            raise ValueError(ui_text('error_160'))
         self.observations: list[tuple[str, str] | None] = []
         self.observation_tables: list[dict[int, PositionRow]] = []
         self.candidates: list[int] = []
@@ -28,12 +29,12 @@ class PositionFinder:
     def set_records(self, records: Mapping[str, PositionRow]) -> None:
         rows = {record["index"]: record for record in records.values()}
         if not rows:
-            raise ValueError("This weapon/element has no recorded results. Choose a table with known data.")
+            raise ValueError(ui_text('error_161'))
         self.rows = rows
 
     def observe(self, skills: tuple[str, str] | None) -> None:
         if skills is not None and (skills[0] not in SERIES_SKILLS or skills[1] not in GROUP_SKILLS):
-            raise ValueError("Select valid primary and secondary skills.")
+            raise ValueError(ui_text('error_162'))
         self.observations.append(skills)
         self.observation_tables.append(self.rows)
         count = len(self.observations)
@@ -67,12 +68,12 @@ class PositionFinder:
 
     def starting_count(self, current: int) -> int:
         if current not in self.candidates:
-            raise ValueError("Select a current candidate from this finder session.")
+            raise ValueError(ui_text('error_163'))
         return current - len(self.observations)
 
     def compare_master(self, path: Path, scopes: Sequence[tuple[str, str]]) -> "PositionFinder":
         if not self.observations or len(scopes) != len(self.observations):
-            raise ValueError("Check a scouting sequence against your profile first.")
+            raise ValueError(ui_text('error_164'))
         prefixes = [f"{weapon}_{element}" for weapon, element in scopes]
         fields = ["Iterator"]
         for prefix in dict.fromkeys(prefixes):
@@ -80,7 +81,7 @@ class PositionFinder:
         table = pq.read_table(path, columns=fields)
         indices = table["Iterator"].to_pylist()
         if any(type(index) is not int or index < 1 for index in indices) or len(set(indices)) != len(indices):
-            raise ValueError("Invalid or duplicate iterator in the master ledger.")
+            raise ValueError(ui_text('error_165'))
         tables: dict[str, dict[str, PositionRow]] = {}
         for prefix in dict.fromkeys(prefixes):
             rows: dict[str, PositionRow] = {}
@@ -91,13 +92,13 @@ class PositionFinder:
                 if primary in (None, UNKNOWN) or secondary in (None, UNKNOWN):
                     continue
                 if primary not in SERIES_SKILLS or secondary not in GROUP_SKILLS:
-                    raise ValueError(f"Invalid skills in the master ledger at {prefix}, index {index}.")
+                    raise ValueError(ui_text('error_166', prefix=prefix, index=index))
                 rows[str(index)] = {"index": index, "primary": primary, "secondary": secondary}
             tables[prefix] = rows
         first_table = tables[prefixes[0]]
         if not first_table:
             scope = " / ".join(scopes[0])
-            raise ValueError(f"The master ledger has no recorded results for the first observation ({scope}).")
+            raise ValueError(ui_text('error_167', scope=scope))
         comparison = PositionFinder(first_table)
         indexed = {prefix: {row["index"]: row for row in rows.values()} for prefix, rows in tables.items()}
         for observed, prefix in zip(self.observations, prefixes, strict=True):

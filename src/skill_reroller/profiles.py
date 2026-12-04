@@ -13,6 +13,7 @@ from .capture_batch import (
     profile_capture_prefix,
 )
 from .config import DELAYS, ELEMENTS, WEAPONS
+from .ui_strings import ui_text
 
 MIN_REROLL_DELAY = 0.5
 MAX_REROLL_DELAY = 30.0
@@ -22,7 +23,7 @@ DEFAULT_REROLL_DELAY = float(DELAYS["REROLL_ANIMATION"])
 def validate_reroll_delay(value) -> float:
     if type(value) not in (int, float) or not MIN_REROLL_DELAY <= value <= MAX_REROLL_DELAY:
         raise ValueError(
-            f"Reroll delay must be between {MIN_REROLL_DELAY:g} and {MAX_REROLL_DELAY:g} seconds."
+            ui_text('error_173', MIN_REROLL_DELAY=MIN_REROLL_DELAY, MAX_REROLL_DELAY=MAX_REROLL_DELAY)
         )
     return float(value)
 
@@ -41,11 +42,11 @@ class CaptureSettings:
             type(value) is not int or value < 0
             for value in (self.max_attempts, self.current_confirmed_count)
         ):
-            raise ValueError("Capture counts must be non-negative integers.")
+            raise ValueError(ui_text('error_174'))
         if self.weapon not in WEAPONS or self.element not in ELEMENTS:
-            raise ValueError("Select a valid weapon type and element.")
+            raise ValueError(ui_text('error_175'))
         if type(self.return_to_title) is not bool:
-            raise ValueError("Return to title must be a boolean.")
+            raise ValueError(ui_text('error_176'))
         validate_reroll_delay(self.reroll_delay)
 
 
@@ -94,19 +95,19 @@ class ProfileStore:
                         p.folder == profile.folder or p.name.casefold() == profile.name.casefold()
                         for p in self.profiles
                     ):
-                        raise ValueError("Duplicate profile name or UUID suffix.")
+                        raise ValueError(ui_text('error_177'))
                     self.profiles.append(profile)
                 self.selected_id = data["selected_id"]
                 if self.selected_id is not None:
                     self.get(self.selected_id)
             except (ValueError, KeyError, TypeError) as ex:
-                raise ValueError(f"Invalid profile registry: {self.path}: {ex}") from ex
+                raise ValueError(ui_text('error_178', **{'self.path': self.path}, ex=ex)) from ex
 
     def get(self, profile_id: str | None) -> Profile:
         for profile in self.profiles:
             if profile.id == profile_id:
                 return profile
-        raise ValueError("Select a Character Profile or create a new one.")
+        raise ValueError(ui_text('error_179'))
 
     def _save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -136,13 +137,13 @@ class ProfileStore:
     def create(self, name: str) -> Profile:
         name = validate_character_name(name)
         if any(p.name.casefold() == name.casefold() for p in self.profiles):
-            raise ValueError("A profile with that name already exists.")
+            raise ValueError(ui_text('error_180'))
         for _ in range(100):
             profile = Profile(str(uuid4()), name)
             if not any(p.folder == profile.folder for p in self.profiles) and not profile.output_dir(self.root).exists():
                 break
         else:
-            raise RuntimeError("Could not allocate a unique profile folder.")
+            raise RuntimeError(ui_text('error_181'))
         previous = self.selected_id
         self.profiles.append(profile)
         self.selected_id = profile.id
@@ -167,7 +168,7 @@ class ProfileStore:
 
     def save_resolved_count(self, profile_id: str | None, count: int) -> None:
         if type(count) is not int or count < 0:
-            raise ValueError("Resolved count must be a non-negative integer.")
+            raise ValueError(ui_text('error_182'))
         profile = self.get(profile_id)
         self.save_capture_settings(profile_id, CaptureSettings(
             profile.max_attempts, count, profile.weapon, profile.element, profile.return_to_title,
@@ -216,7 +217,7 @@ def migrate_profile(root: Path, profile: Profile) -> None:
     ) -> None:
         match = re.fullmatch(source_prefix, Path(key).name, re.IGNORECASE)
         if match is None:
-            raise ValueError(f"Unrecognized legacy confirmation key: {key}")
+            raise ValueError(ui_text('error_183', key=key))
         new_key = (folder.relative_to(root) / capture_path(
             folder, int(match[1]), filename_prefix=filename_prefix,
         ).name).as_posix().casefold()
@@ -225,7 +226,7 @@ def migrate_profile(root: Path, profile: Profile) -> None:
             overrides[target] = _read_confirmations(target)
         existing = overrides[target].get(new_key)
         if existing is not None and existing != record:
-            raise ValueError(f"Conflicting OCR overrides for {key}.")
+            raise ValueError(ui_text('error_184', key=key))
         overrides[target][new_key] = record
 
     table = root / character_table_filename(profile.name)
@@ -268,7 +269,7 @@ def migrate_profile(root: Path, profile: Profile) -> None:
 
     for source, target in copies:
         if target.exists() and source.read_bytes() != target.read_bytes():
-            raise FileExistsError(f"Migration would overwrite different data: {target}")
+            raise FileExistsError(ui_text('error_185', target=target))
     for source, target in copies:
         target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
@@ -279,7 +280,7 @@ def migrate_profile(root: Path, profile: Profile) -> None:
                     with source.open("rb") as original:
                         shutil.copyfileobj(original, file)
                 if hashlib.sha256(temp_path.read_bytes()).digest() != hashlib.sha256(source.read_bytes()).digest():
-                    raise OSError(f"Migration verification failed for {source}")
+                    raise OSError(ui_text('error_186', source=source))
                 temp_path.replace(target)
             finally:
                 if temp_path is not None:

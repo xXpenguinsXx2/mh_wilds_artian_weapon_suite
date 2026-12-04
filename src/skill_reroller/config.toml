@@ -41,15 +41,15 @@ max_attempts = 300
 match_threshold = 0.65
 stop_on_match = false
 return_to_title = false
-current_confirmed_count = 0
-target_combinations = []
+current_confirmed_count = 896
+target_combinations = [ [ "Gogmapocalypse", "",], [ "Nu Udra's Mutiny", "Scale Layering",], [ "Gore Magala's Tyranny", "Lord's Soul",],]
 
 [selection]
 weapons = [ "Great Sword", "Long Sword", "Sword & Shield", "Dual Blades", "Hammer", "Hunting Horn", "Lance", "Gunlance", "Switch Axe", "Charge Blade", "Insect Glaive", "Light Bowgun", "Heavy Bowgun", "Bow",]
 elements = [ "Fire", "Water", "Thunder", "Ice", "Dragon", "Poison", "Paralysis", "Sleep", "Blast", "None / Non-elemental",]
-last_weapon = ""
-last_element = ""
-last_character = ""
+last_weapon = "Dual Blades"
+last_element = "Blast"
+last_character = "Lynceus"
 
 [skills]
 series = [ "Arkveld's Hunger", "Blangonga's Spirit", "Doshaguma's Might", "Ebony Odogaron's Power", "Fulgur Anjanath's Will", "Gogmapocalypse", "Gore Magala's Tyranny", "Gravios's Protection", "Guardian Arkveld's Vitality", "Jin Dahaad's Revolt", "Leviathan's Fury", "Mizutsune's Prowess", "Nu Udra's Mutiny", "Omega Resonance", "Rathalos's Flare", "Rey Dau's Voltage", "Seregios's Tenacity", "Soul of the Dark Knight", "Uth Duna's Cover", "Xu Wu's Vigor", "Zoh Shia's Pulse",]

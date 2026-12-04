@@ -1,0 +1,981 @@
+{
+  "schema_version": 1,
+  "errors": {
+    "error_001": {
+      "text": "Invalid Armory weapon fields.",
+      "source": "src/skill_reroller/armory.py:37"
+    },
+    "error_002": {
+      "text": "{label} must be selected from the catalog.",
+      "source": "src/skill_reroller/armory.py:46"
+    },
+    "error_003": {
+      "text": "Infusion bonuses must have 3 text slots.",
+      "source": "src/skill_reroller/armory.py:49"
+    },
+    "error_004": {
+      "text": "Infusion must be Attack, Affinity, or Element.",
+      "source": "src/skill_reroller/armory.py:53"
+    },
+    "error_005": {
+      "text": "Focus must be Attack, Affinity, or Element.",
+      "source": "src/skill_reroller/armory.py:58"
+    },
+    "error_006": {
+      "text": "Reinforcement bonuses must have 5 text slots.",
+      "source": "src/skill_reroller/armory.py:62"
+    },
+    "error_007": {
+      "text": "Reinforcement bonuses must use text or type/rank rows.",
+      "source": "src/skill_reroller/armory.py:71"
+    },
+    "error_008": {
+      "text": "Reinforcement {index} must contain type and rank.",
+      "source": "src/skill_reroller/armory.py:73"
+    },
+    "error_009": {
+      "text": "Reinforcement {index} type is invalid.",
+      "source": "src/skill_reroller/armory.py:77"
+    },
+    "error_010": {
+      "text": "Reinforcement {index} rank is invalid.",
+      "source": "src/skill_reroller/armory.py:85"
+    },
+    "error_011": {
+      "text": "Reinforcement {index} requires both type and rank.",
+      "source": "src/skill_reroller/armory.py:87"
+    },
+    "error_012": {
+      "text": "Duplicate JSON field: {key}",
+      "source": "src/skill_reroller/armory.py:94"
+    },
+    "error_013": {
+      "text": "Invalid Armory metadata.",
+      "source": "src/skill_reroller/armory.py:120"
+    },
+    "error_014": {
+      "text": "Invalid Armory file {self.path}: {ex}",
+      "source": "src/skill_reroller/armory.py:125"
+    },
+    "error_015": {
+      "text": "Could not load Armory: {ex}",
+      "source": "src/skill_reroller/armory_view.py:246"
+    },
+    "error_016": {
+      "text": "Could not read Targeted Weapon List: {ex}",
+      "source": "src/skill_reroller/armory_view.py:272"
+    },
+    "error_017": {
+      "text": "Could not save weapon: {ex}",
+      "source": "src/skill_reroller/armory_view.py:386"
+    },
+    "error_018": {
+      "text": "Could not add weapon to Armory: {ex}",
+      "source": "src/skill_reroller/armory_view.py:568"
+    },
+    "error_019": {
+      "text": "Capture profile suffix must contain six lowercase hexadecimal characters.",
+      "source": "src/skill_reroller/capture_batch.py:41"
+    },
+    "error_020": {
+      "text": "Select a valid weapon type and element with a capture alias.",
+      "source": "src/skill_reroller/capture_batch.py:43"
+    },
+    "error_021": {
+      "text": "Select a valid weapon type and element.",
+      "source": "src/skill_reroller/capture_batch.py:49"
+    },
+    "error_022": {
+      "text": "Enter a Character Profile without Windows filename characters or a trailing dot.",
+      "source": "src/skill_reroller/capture_batch.py:56"
+    },
+    "error_023": {
+      "text": "Character Profile must be 100 characters or fewer.",
+      "source": "src/skill_reroller/capture_batch.py:58"
+    },
+    "error_024": {
+      "text": "Skill crop is empty at run index {index}.",
+      "source": "src/skill_reroller/capture_batch.py:87"
+    },
+    "error_025": {
+      "text": "Could not encode {path.name}.",
+      "source": "src/skill_reroller/capture_batch.py:90"
+    },
+    "error_026": {
+      "text": "Incomplete PNG write: {path}",
+      "source": "src/skill_reroller/capture_batch.py:98"
+    },
+    "error_027": {
+      "text": "Saved PNG size does not match encoded image: {path}",
+      "source": "src/skill_reroller/capture_batch.py:100"
+    },
+    "error_028": {
+      "text": "Invalid OCR confirmation file: {path}",
+      "source": "src/skill_reroller/capture_batch.py:116"
+    },
+    "error_029": {
+      "text": "Conflicting OCR confirmations for {key}.",
+      "source": "src/skill_reroller/capture_batch.py:163"
+    },
+    "error_030": {
+      "text": "Conflicting OCR confirmations for {path.name}.",
+      "source": "src/skill_reroller/capture_batch.py:176"
+    },
+    "error_031": {
+      "text": "Invalid processed-image record.",
+      "source": "src/skill_reroller/capture_batch.py:208"
+    },
+    "error_032": {
+      "text": "Invalid processed-image ledger: {path}: {ex}",
+      "source": "src/skill_reroller/capture_batch.py:211"
+    },
+    "error_033": {
+      "text": "Duplicate capture index: {path.name}",
+      "source": "src/skill_reroller/capture_batch.py:232"
+    },
+    "error_034": {
+      "text": "No capture folder found: {folder}",
+      "source": "src/skill_reroller/capture_batch.py:273"
+    },
+    "error_035": {
+      "text": "No indexed PNG captures found in {folder}.",
+      "source": "src/skill_reroller/capture_batch.py:276"
+    },
+    "error_036": {
+      "text": "Processing pending PNGs requires a profile.",
+      "source": "src/skill_reroller/capture_batch.py:281"
+    },
+    "error_037": {
+      "text": "Invalid legacy image path: {key}",
+      "source": "src/skill_reroller/capture_batch.py:322"
+    },
+    "error_038": {
+      "text": "Duplicate legacy image index: {key}",
+      "source": "src/skill_reroller/capture_batch.py:324"
+    },
+    "error_039": {
+      "text": "Invalid confirmed skills for {path.name}.",
+      "source": "src/skill_reroller/capture_batch.py:423"
+    },
+    "error_040": {
+      "text": "Select 1080p, 1440p, or Custom.",
+      "source": "src/skill_reroller/capture_environment.py:22"
+    },
+    "error_041": {
+      "text": "Skill rectangle must be ordered, nonempty normalized coordinates between 0 and 1.",
+      "source": "src/skill_reroller/capture_environment.py:29"
+    },
+    "error_042": {
+      "text": "Invalid environment settings version.",
+      "source": "src/skill_reroller/capture_environment.py:39"
+    },
+    "error_043": {
+      "text": "Invalid capture environment: {path}: {ex}",
+      "source": "src/skill_reroller/capture_environment.py:42"
+    },
+    "error_044": {
+      "text": "Cannot select a region from an empty screenshot.",
+      "source": "src/skill_reroller/capture_region.py:11"
+    },
+    "error_045": {
+      "text": "Wait for the current operation to finish.",
+      "source": "src/skill_reroller/environment_view.py:115"
+    },
+    "error_046": {
+      "text": "Could not save capture settings: {ex}",
+      "source": "src/skill_reroller/environment_view.py:121"
+    },
+    "error_047": {
+      "text": "Invalid skill region: {ex}",
+      "source": "src/skill_reroller/environment_view.py:127"
+    },
+    "error_048": {
+      "text": "Skill region is empty or too small on this screen.",
+      "source": "src/skill_reroller/environment_view.py:156"
+    },
+    "error_049": {
+      "text": "Could not encode the capture preview.",
+      "source": "src/skill_reroller/environment_view.py:159"
+    },
+    "error_050": {
+      "text": "Calibration failed: {ex}",
+      "source": "src/skill_reroller/environment_view.py:185"
+    },
+    "error_051": {
+      "text": "FAILED ({result.note})",
+      "source": "src/skill_reroller/environment_view.py:218"
+    },
+    "error_052": {
+      "text": "Delay test failed: {ex}",
+      "source": "src/skill_reroller/environment_view.py:262"
+    },
+    "error_053": {
+      "text": "Could not save reroll delay: {ex}",
+      "source": "src/skill_reroller/environment_view.py:281"
+    },
+    "error_054": {
+      "text": "Starting run index must be at least 1.",
+      "source": "src/skill_reroller/game_logic.py:68"
+    },
+    "error_055": {
+      "text": "Question-mark skill placeholder detected; the weapon may not have rerolled.",
+      "source": "src/skill_reroller/game_logic.py:184"
+    },
+    "error_056": {
+      "text": "Capture stopped at index {start_index + i}: {error} Diagnostic saved to {diagnostic_path}. No further game inputs were sent.",
+      "source": "src/skill_reroller/game_logic.py:195"
+    },
+    "error_057": {
+      "text": "Could not calculate max attempts from screen. Check debug image.",
+      "source": "src/skill_reroller/game_logic.py:387"
+    },
+    "error_058": {
+      "text": "Could not load profiles: {ex}",
+      "source": "src/skill_reroller/gui.py:215"
+    },
+    "error_059": {
+      "text": "Could not restore the selected profile: {ex}",
+      "source": "src/skill_reroller/gui.py:246"
+    },
+    "error_060": {
+      "text": "Wait for capture or processing to finish before changing profiles.",
+      "source": "src/skill_reroller/gui.py:250"
+    },
+    "error_061": {
+      "text": "Could not select profile: {ex}",
+      "source": "src/skill_reroller/gui.py:271"
+    },
+    "error_062": {
+      "text": "Could not read {label} results: {ex}",
+      "source": "src/skill_reroller/gui.py:391"
+    },
+    "error_063": {
+      "text": "Could not reload the table: {ex}",
+      "source": "src/skill_reroller/gui.py:435"
+    },
+    "error_064": {
+      "text": "Failed to save settings: {e}",
+      "source": "src/skill_reroller/gui.py:543"
+    },
+    "error_065": {
+      "text": "Wait for the current operation to finish before changing the output folder.",
+      "source": "src/skill_reroller/gui.py:550"
+    },
+    "error_066": {
+      "text": "Enter or choose an output folder.",
+      "source": "src/skill_reroller/gui.py:554"
+    },
+    "error_067": {
+      "text": "The output path must be a folder, not a file.",
+      "source": "src/skill_reroller/gui.py:559"
+    },
+    "error_068": {
+      "text": "Could not use that output folder: {ex}",
+      "source": "src/skill_reroller/gui.py:562"
+    },
+    "error_069": {
+      "text": "Could not return to title without saving after the last run: {return_failure}",
+      "source": "src/skill_reroller/gui.py:624"
+    },
+    "error_070": {
+      "text": "Select an output folder and profile.",
+      "source": "src/skill_reroller/gui.py:725"
+    },
+    "error_071": {
+      "text": "Select an output folder, weapon type, and element.",
+      "source": "src/skill_reroller/gui.py:734"
+    },
+    "error_072": {
+      "text": "Capture TP must be at least 1.",
+      "source": "src/skill_reroller/gui.py:758"
+    },
+    "error_073": {
+      "text": "This run already reached its final index {final_index} (GP {confirmed_count} + Rerolls to capture {capture_settings.max_attempts}). Increase Rerolls to capture to continue.",
+      "source": "src/skill_reroller/gui.py:764"
+    },
+    "error_074": {
+      "text": "Capture recovery must resume at index {capture_recovery_index}. Restore that capture TP, or reload without saving and reset TP to GP.",
+      "source": "src/skill_reroller/gui.py:774"
+    },
+    "error_075": {
+      "text": "Could not save profile capture settings: {ex}",
+      "source": "src/skill_reroller/gui.py:847"
+    },
+    "error_076": {
+      "text": "An error has occurred: {ex}",
+      "source": "src/skill_reroller/gui.py:957"
+    },
+    "error_077": {
+      "text": "Wait for the current capture or processing operation to finish.",
+      "source": "src/skill_reroller/gui.py:1005"
+    },
+    "error_078": {
+      "text": "Manual capture index must be at least 1.",
+      "source": "src/skill_reroller/gui.py:1058"
+    },
+    "error_079": {
+      "text": "Skill-area screenshot is empty. Check capture coordinates.",
+      "source": "src/skill_reroller/gui.py:1083"
+    },
+    "error_080": {
+      "text": "Manual capture failed: {ex}",
+      "source": "src/skill_reroller/gui.py:1092"
+    },
+    "error_081": {
+      "text": "No processed PNGs are ready to delete.",
+      "source": "src/skill_reroller/gui.py:1289"
+    },
+    "error_082": {
+      "text": "Verification failed: {ex}",
+      "source": "src/skill_reroller/gui.py:1299"
+    },
+    "error_083": {
+      "text": "Wait for the current operation to finish.",
+      "source": "src/skill_reroller/gui.py:1354"
+    },
+    "error_084": {
+      "text": "Could not clean up captures: {ex}",
+      "source": "src/skill_reroller/gui.py:1371"
+    },
+    "error_085": {
+      "text": "Could not read results: {ex}",
+      "source": "src/skill_reroller/gui.py:1422"
+    },
+    "error_086": {
+      "text": "Select both a primary and a secondary skill.",
+      "source": "src/skill_reroller/gui.py:1456"
+    },
+    "error_087": {
+      "text": "Could not save result: {ex}",
+      "source": "src/skill_reroller/gui.py:1470"
+    },
+    "error_088": {
+      "text": "Wait for the current operation before switching capture modes.",
+      "source": "src/skill_reroller/gui.py:1493"
+    },
+    "error_089": {
+      "text": "Could not load search filters: {ex}",
+      "source": "src/skill_reroller/gui.py:1790"
+    },
+    "error_090": {
+      "text": "Could not preview index {index}: {ex}",
+      "source": "src/skill_reroller/gui.py:1846"
+    },
+    "error_091": {
+      "text": "Could not add weapon to Targeted Weapon List: {ex}",
+      "source": "src/skill_reroller/gui.py:1890"
+    },
+    "error_092": {
+      "text": "Could not list unprocessed PNGs: {ex}",
+      "source": "src/skill_reroller/gui.py:2098"
+    },
+    "error_093": {
+      "text": " Kept {kept} file(s) that changed or could not be verified.",
+      "source": "src/skill_reroller/gui.py:2125"
+    },
+    "error_094": {
+      "text": "Could not finish archiving compiled JSON files: {ex}",
+      "source": "src/skill_reroller/gui.py:2128"
+    },
+    "error_095": {
+      "text": "Could not update the master ledger: {ex}",
+      "source": "src/skill_reroller/gui.py:2162"
+    },
+    "error_096": {
+      "text": "Select at least one weapon and element with unprocessed PNGs.",
+      "source": "src/skill_reroller/gui.py:2200"
+    },
+    "error_097": {
+      "text": "Could not export profile report: {ex}",
+      "source": "src/skill_reroller/gui.py:2287"
+    },
+    "error_098": {
+      "text": "Could not load position finder tables: {ex}",
+      "source": "src/skill_reroller/gui.py:2413"
+    },
+    "error_099": {
+      "text": "Could not check the master ledger: {ex}",
+      "source": "src/skill_reroller/gui.py:2453"
+    },
+    "error_100": {
+      "text": "Profile changed. Reset and reload before continuing.",
+      "source": "src/skill_reroller/gui.py:2483"
+    },
+    "error_101": {
+      "text": "Finish the current operation before selecting a position.",
+      "source": "src/skill_reroller/gui.py:2501"
+    },
+    "error_102": {
+      "text": "The selected profile/table changed. Reset and reload before selecting a position.",
+      "source": "src/skill_reroller/gui.py:2509"
+    },
+    "error_103": {
+      "text": "Could not save position: {ex}",
+      "source": "src/skill_reroller/gui.py:2526"
+    },
+    "error_104": {
+      "text": "Select a weapon and element with saved profile results.",
+      "source": "src/skill_reroller/gui.py:2564"
+    },
+    "error_105": {
+      "text": "Reset this session and reload your original save after the failed capture.",
+      "source": "src/skill_reroller/gui.py:2567"
+    },
+    "error_106": {
+      "text": "Profile changed. Reset and reload your original save first.",
+      "source": "src/skill_reroller/gui.py:2569"
+    },
+    "error_107": {
+      "text": "No complete screenshot captured; reset and reload before retrying.",
+      "source": "src/skill_reroller/gui.py:2608"
+    },
+    "error_108": {
+      "text": "Scouting screenshot count does not match completed rerolls.",
+      "source": "src/skill_reroller/gui.py:2614"
+    },
+    "error_109": {
+      "text": "Could not read the scouting screenshot.",
+      "source": "src/skill_reroller/gui.py:2618"
+    },
+    "error_110": {
+      "text": "Could not load profile GP: {ex}",
+      "source": "src/skill_reroller/gui.py:2669"
+    },
+    "error_111": {
+      "text": "Wait for the current operation to finish before opening feedback.",
+      "source": "src/skill_reroller/gui.py:2806"
+    },
+    "error_112": {
+      "text": "Unknown background: {choice}",
+      "source": "src/skill_reroller/gui.py:2865"
+    },
+    "error_113": {
+      "text": "Choose a background or select Off.",
+      "source": "src/skill_reroller/gui.py:2895"
+    },
+    "error_114": {
+      "text": "Could not change background: {ex}",
+      "source": "src/skill_reroller/gui.py:2908"
+    },
+    "error_115": {
+      "text": "Wait for capture or processing to finish before leaving the tool.",
+      "source": "src/skill_reroller/gui.py:2955"
+    },
+    "error_116": {
+      "text": "Could not load profile iterator: {ex}",
+      "source": "src/skill_reroller/gui.py:3020"
+    },
+    "error_117": {
+      "text": "Invalid image archive profile, weapon, or element.",
+      "source": "src/skill_reroller/image_archive.py:23"
+    },
+    "error_118": {
+      "text": "Conflicting image archives exist at {self.path} and a previous location.",
+      "source": "src/skill_reroller/image_archive.py:33"
+    },
+    "error_119": {
+      "text": "Invalid image archive metadata.",
+      "source": "src/skill_reroller/image_archive.py:54"
+    },
+    "error_120": {
+      "text": "Invalid image archive entry.",
+      "source": "src/skill_reroller/image_archive.py:57"
+    },
+    "error_121": {
+      "text": "Invalid image archive {source_path}: {ex}",
+      "source": "src/skill_reroller/image_archive.py:62"
+    },
+    "error_122": {
+      "text": "Conflicting image archives exist at {self.path} and {source_path}.",
+      "source": "src/skill_reroller/image_archive.py:72"
+    },
+    "error_123": {
+      "text": "Conflicting image archives exist at {self.path} and {duplicate_path}.",
+      "source": "src/skill_reroller/image_archive.py:80"
+    },
+    "error_124": {
+      "text": "No archived PNG for SHA-256 {digest} in {self.path.name}.",
+      "source": "src/skill_reroller/image_archive.py:87"
+    },
+    "error_125": {
+      "text": "Archived PNG must be a Base64 string.",
+      "source": "src/skill_reroller/image_archive.py:89"
+    },
+    "error_126": {
+      "text": "Invalid archived PNG encoding: {digest}",
+      "source": "src/skill_reroller/image_archive.py:93"
+    },
+    "error_127": {
+      "text": "Image archive write verification failed.",
+      "source": "src/skill_reroller/image_archive.py:123"
+    },
+    "error_128": {
+      "text": "Saved image archive verification failed.",
+      "source": "src/skill_reroller/image_archive.py:131"
+    },
+    "error_129": {
+      "text": "Invalid PNG cleanup scope.",
+      "source": "src/skill_reroller/image_archive.py:154"
+    },
+    "error_130": {
+      "text": "Cleanup source or saved result changed: {capture.path}",
+      "source": "src/skill_reroller/image_archive.py:236"
+    },
+    "error_131": {
+      "text": "No Skill Picture Library reference for {capture.primary} + {capture.secondary}.",
+      "source": "src/skill_reroller/image_archive.py:239"
+    },
+    "error_132": {
+      "text": "PNG changed after cleanup was offered: {capture.path}",
+      "source": "src/skill_reroller/image_archive.py:242"
+    },
+    "error_133": {
+      "text": "Cleanup stopped after removing {deleted} PNG(s): {ex}",
+      "source": "src/skill_reroller/image_archive.py:246"
+    },
+    "error_134": {
+      "text": "Invalid capture image path.",
+      "source": "src/skill_reroller/image_archive.py:256"
+    },
+    "error_135": {
+      "text": "Invalid capture image scope.",
+      "source": "src/skill_reroller/image_archive.py:261"
+    },
+    "error_136": {
+      "text": "Screenshot has changed since it was recorded; preview blocked.",
+      "source": "src/skill_reroller/image_archive.py:277"
+    },
+    "error_137": {
+      "text": "This result was entered by hand and has no screenshot or library picture.",
+      "source": "src/skill_reroller/image_archive.py:283"
+    },
+    "error_138": {
+      "text": "Screenshot is missing and no archived or library picture exists: {key}",
+      "source": "src/skill_reroller/image_archive.py:284"
+    },
+    "error_139": {
+      "text": "Could not focus the game window. Operation stopped before further input or capture.",
+      "source": "src/skill_reroller/input_manager.py:37"
+    },
+    "error_140": {
+      "text": "Game window '{WINDOW_TITLE}' not found. Operation stopped before further input or capture.",
+      "source": "src/skill_reroller/input_manager.py:40"
+    },
+    "error_141": {
+      "text": "The game lost focus during the return-to-title sequence.",
+      "source": "src/skill_reroller/input_manager.py:62"
+    },
+    "error_142": {
+      "text": "Could not complete the return-to-title sequence: {ex}",
+      "source": "src/skill_reroller/input_manager.py:93"
+    },
+    "error_143": {
+      "text": "Expected Return to Title Screen after default-menu navigation. Stopped before opening the exit dialog.",
+      "source": "src/skill_reroller/input_manager.py:110"
+    },
+    "error_144": {
+      "text": "Return without Saving could not be verified as the only highlighted option. Stopped before the final confirmations.",
+      "source": "src/skill_reroller/input_manager.py:163"
+    },
+    "error_145": {
+      "text": "The Return to Title dialog and Return without Saving text could not both be verified. Stopped before the final confirmations.",
+      "source": "src/skill_reroller/input_manager.py:172"
+    },
+    "error_146": {
+      "text": "The Return without Saving selection changed during verification. Stopped before the final confirmations.",
+      "source": "src/skill_reroller/input_manager.py:178"
+    },
+    "error_147": {
+      "text": "{name} has no Iterator column.",
+      "source": "src/skill_reroller/master_table.py:95"
+    },
+    "error_148": {
+      "text": "Invalid cell in {name}: {column} at {iterator}.",
+      "source": "src/skill_reroller/master_table.py:109"
+    },
+    "error_149": {
+      "text": "There is no linked update to save.",
+      "source": "src/skill_reroller/master_table.py:227"
+    },
+    "error_150": {
+      "text": "The master changed after this preview. Check the link again.",
+      "source": "src/skill_reroller/master_table.py:229"
+    },
+    "error_151": {
+      "text": "Master ledger not found: {master_path}",
+      "source": "src/skill_reroller/master_table.py:240"
+    },
+    "error_152": {
+      "text": "{master_path.name} contains invalid or duplicate iterators.",
+      "source": "src/skill_reroller/master_table.py:246"
+    },
+    "error_153": {
+      "text": "The master ledger has no known results to link against.",
+      "source": "src/skill_reroller/master_table.py:248"
+    },
+    "error_154": {
+      "text": "The profile parquet has no known results to submit.",
+      "source": "src/skill_reroller/master_table.py:303"
+    },
+    "error_155": {
+      "text": "approved_links.json must map profile UUIDs to anchors copied from master_review.json.",
+      "source": "src/skill_reroller/master_table.py:321"
+    },
+    "error_156": {
+      "text": "That profile is not waiting for review. Compile the master first.",
+      "source": "src/skill_reroller/master_table.py:332"
+    },
+    "error_157": {
+      "text": "No profile submissions in the master folder yet.",
+      "source": "src/skill_reroller/master_table.py:355"
+    },
+    "error_158": {
+      "text": "Could not read the skill crop for the reroll safety check.",
+      "source": "src/skill_reroller/ocr_handler.py:26"
+    },
+    "error_159": {
+      "text": "OCR text and bounding-box counts differ.",
+      "source": "src/skill_reroller/ocr_handler.py:52"
+    },
+    "error_160": {
+      "text": "This profile/weapon/element has no recorded results. Process captures first.",
+      "source": "src/skill_reroller/position_finder.py:23"
+    },
+    "error_161": {
+      "text": "This weapon/element has no recorded results. Choose a table with known data.",
+      "source": "src/skill_reroller/position_finder.py:31"
+    },
+    "error_162": {
+      "text": "Select valid primary and secondary skills.",
+      "source": "src/skill_reroller/position_finder.py:36"
+    },
+    "error_163": {
+      "text": "Select a current candidate from this finder session.",
+      "source": "src/skill_reroller/position_finder.py:70"
+    },
+    "error_164": {
+      "text": "Check a scouting sequence against your profile first.",
+      "source": "src/skill_reroller/position_finder.py:75"
+    },
+    "error_165": {
+      "text": "Invalid or duplicate iterator in the master ledger.",
+      "source": "src/skill_reroller/position_finder.py:83"
+    },
+    "error_166": {
+      "text": "Invalid skills in the master ledger at {prefix}, index {index}.",
+      "source": "src/skill_reroller/position_finder.py:94"
+    },
+    "error_167": {
+      "text": "The master ledger has no recorded results for the first observation ({scope}).",
+      "source": "src/skill_reroller/position_finder.py:100"
+    },
+    "error_168": {
+      "text": "Select at least one weapon and element to process.",
+      "source": "src/skill_reroller/profile_report.py:40"
+    },
+    "error_169": {
+      "text": "No indexed captures found for profile {root.name}.",
+      "source": "src/skill_reroller/profile_report.py:47"
+    },
+    "error_170": {
+      "text": "No results found. Process profile captures or turn Auto off to enter results manually.",
+      "source": "src/skill_reroller/profile_report.py:83"
+    },
+    "error_171": {
+      "text": "Archive folder is outside the weapon/element folder: {folder}",
+      "source": "src/skill_reroller/profile_report.py:214"
+    },
+    "error_172": {
+      "text": "Could not verify the archived copy: {destination}",
+      "source": "src/skill_reroller/profile_report.py:227"
+    },
+    "error_173": {
+      "text": "Reroll delay must be between {MIN_REROLL_DELAY:g} and {MAX_REROLL_DELAY:g} seconds.",
+      "source": "src/skill_reroller/profiles.py:25"
+    },
+    "error_174": {
+      "text": "Capture counts must be non-negative integers.",
+      "source": "src/skill_reroller/profiles.py:44"
+    },
+    "error_175": {
+      "text": "Select a valid weapon type and element.",
+      "source": "src/skill_reroller/profiles.py:46"
+    },
+    "error_176": {
+      "text": "Return to title must be a boolean.",
+      "source": "src/skill_reroller/profiles.py:48"
+    },
+    "error_177": {
+      "text": "Duplicate profile name or UUID suffix.",
+      "source": "src/skill_reroller/profiles.py:97"
+    },
+    "error_178": {
+      "text": "Invalid profile registry: {self.path}: {ex}",
+      "source": "src/skill_reroller/profiles.py:103"
+    },
+    "error_179": {
+      "text": "Select a Character Profile or create a new one.",
+      "source": "src/skill_reroller/profiles.py:109"
+    },
+    "error_180": {
+      "text": "A profile with that name already exists.",
+      "source": "src/skill_reroller/profiles.py:139"
+    },
+    "error_181": {
+      "text": "Could not allocate a unique profile folder.",
+      "source": "src/skill_reroller/profiles.py:145"
+    },
+    "error_182": {
+      "text": "Resolved count must be a non-negative integer.",
+      "source": "src/skill_reroller/profiles.py:170"
+    },
+    "error_183": {
+      "text": "Unrecognized legacy confirmation key: {key}",
+      "source": "src/skill_reroller/profiles.py:219"
+    },
+    "error_184": {
+      "text": "Conflicting OCR overrides for {key}.",
+      "source": "src/skill_reroller/profiles.py:228"
+    },
+    "error_185": {
+      "text": "Migration would overwrite different data: {target}",
+      "source": "src/skill_reroller/profiles.py:271"
+    },
+    "error_186": {
+      "text": "Migration verification failed for {source}",
+      "source": "src/skill_reroller/profiles.py:282"
+    },
+    "error_187": {
+      "text": "Configuration error: SKILL_AREA is missing.",
+      "source": "src/skill_reroller/screen_reader.py:93"
+    },
+    "error_188": {
+      "text": "Could not write {path}",
+      "source": "src/skill_reroller/screen_reader.py:153"
+    },
+    "error_189": {
+      "text": "Invalid PNG or SHA-256 mismatch: {digest}",
+      "source": "src/skill_reroller/skill_library.py:34"
+    },
+    "error_190": {
+      "text": "Invalid library metadata.",
+      "source": "src/skill_reroller/skill_library.py:91"
+    },
+    "error_191": {
+      "text": "Duplicate picture for {pair[0]} + {pair[1]}.",
+      "source": "src/skill_reroller/skill_library.py:96"
+    },
+    "error_192": {
+      "text": "Invalid declined picture entry.",
+      "source": "src/skill_reroller/skill_library.py:106"
+    },
+    "error_193": {
+      "text": "Invalid migrated archive entry.",
+      "source": "src/skill_reroller/skill_library.py:112"
+    },
+    "error_194": {
+      "text": "Invalid skill picture library {self.path}: {ex}",
+      "source": "src/skill_reroller/skill_library.py:115"
+    },
+    "error_195": {
+      "text": "Invalid picture entry.",
+      "source": "src/skill_reroller/skill_library.py:124"
+    },
+    "error_196": {
+      "text": "Picture entry has an unknown skill.",
+      "source": "src/skill_reroller/skill_library.py:126"
+    },
+    "error_197": {
+      "text": "Invalid picture source.",
+      "source": "src/skill_reroller/skill_library.py:128"
+    },
+    "error_198": {
+      "text": "Invalid picture scores.",
+      "source": "src/skill_reroller/skill_library.py:134"
+    },
+    "error_199": {
+      "text": "Invalid picture encoding.",
+      "source": "src/skill_reroller/skill_library.py:136"
+    },
+    "error_200": {
+      "text": "Library pictures need a valid Primary and Secondary skill.",
+      "source": "src/skill_reroller/skill_library.py:152"
+    },
+    "error_201": {
+      "text": "Only scored pictures can be declined.",
+      "source": "src/skill_reroller/skill_library.py:190"
+    },
+    "error_202": {
+      "text": "The mastered skill picture library is read-only.",
+      "source": "src/skill_reroller/skill_library.py:273"
+    },
+    "error_203": {
+      "text": "Skill picture library write verification failed.",
+      "source": "src/skill_reroller/skill_library.py:288"
+    },
+    "error_204": {
+      "text": "Saved skill picture library verification failed.",
+      "source": "src/skill_reroller/skill_library.py:295"
+    },
+    "error_205": {
+      "text": "Invalid or duplicate CSV headers in {self.filepath}.",
+      "source": "src/skill_reroller/table_manager.py:58"
+    },
+    "error_206": {
+      "text": "CSV row length does not match headers: {row}",
+      "source": "src/skill_reroller/table_manager.py:73"
+    },
+    "error_207": {
+      "text": "Invalid or duplicate CSV index: {count}",
+      "source": "src/skill_reroller/table_manager.py:76"
+    },
+    "error_208": {
+      "text": "Invalid targeted weapon fields.",
+      "source": "src/skill_reroller/targeted_weapons.py:21"
+    },
+    "error_209": {
+      "text": "Invalid targeted weapon type or element.",
+      "source": "src/skill_reroller/targeted_weapons.py:24"
+    },
+    "error_210": {
+      "text": "Invalid targeted weapon record.",
+      "source": "src/skill_reroller/targeted_weapons.py:37"
+    },
+    "error_211": {
+      "text": "Invalid profile code.",
+      "source": "src/skill_reroller/targeted_weapons.py:43"
+    },
+    "error_212": {
+      "text": "Invalid targeted weapon list metadata.",
+      "source": "src/skill_reroller/targeted_weapons.py:58"
+    },
+    "error_213": {
+      "text": "Duplicate targeted weapon.",
+      "source": "src/skill_reroller/targeted_weapons.py:64"
+    },
+    "error_214": {
+      "text": "Invalid targeted weapon list: {source_path}: {ex}",
+      "source": "src/skill_reroller/targeted_weapons.py:68"
+    },
+    "error_215": {
+      "text": "Invalid profile code, weapon, or element.",
+      "source": "src/skill_reroller/weapon_results.py:73"
+    },
+    "error_216": {
+      "text": "Invalid record at {weapon}/{element}/{index}.",
+      "source": "src/skill_reroller/weapon_results.py:111"
+    },
+    "error_217": {
+      "text": "Invalid profile ledger: {ledger_path}: {ex}",
+      "source": "src/skill_reroller/weapon_results.py:117"
+    },
+    "error_218": {
+      "text": "Conflicting weapon JSON files exist at {self.path} and a previous location.",
+      "source": "src/skill_reroller/weapon_results.py:129"
+    },
+    "error_219": {
+      "text": "Invalid metadata.",
+      "source": "src/skill_reroller/weapon_results.py:153"
+    },
+    "error_220": {
+      "text": "Invalid element metadata or results.",
+      "source": "src/skill_reroller/weapon_results.py:159"
+    },
+    "error_221": {
+      "text": "Invalid result fields or index.",
+      "source": "src/skill_reroller/weapon_results.py:166"
+    },
+    "error_222": {
+      "text": "Invalid legacy elements.",
+      "source": "src/skill_reroller/weapon_results.py:171"
+    },
+    "error_223": {
+      "text": "Invalid element metadata.",
+      "source": "src/skill_reroller/weapon_results.py:175"
+    },
+    "error_224": {
+      "text": "Invalid element data.",
+      "source": "src/skill_reroller/weapon_results.py:178"
+    },
+    "error_225": {
+      "text": "Invalid result at {stored_element}/{index}.",
+      "source": "src/skill_reroller/weapon_results.py:188"
+    },
+    "error_226": {
+      "text": "Invalid weapon JSON: {source_path}: {ex}",
+      "source": "src/skill_reroller/weapon_results.py:203"
+    },
+    "error_227": {
+      "text": "Conflicting weapon JSON files exist at {self.path} and {source_path}.",
+      "source": "src/skill_reroller/weapon_results.py:213"
+    },
+    "error_228": {
+      "text": "Conflicting weapon JSON files exist at {self.path} and {duplicate_path}.",
+      "source": "src/skill_reroller/weapon_results.py:221"
+    },
+    "error_229": {
+      "text": "Invalid or duplicate result at {key}/{index}.",
+      "source": "src/skill_reroller/weapon_results.py:238"
+    },
+    "error_230": {
+      "text": "Select at least one primary or secondary skill.",
+      "source": "src/skill_reroller/weapon_results.py:251"
+    },
+    "error_231": {
+      "text": "Select valid primary and secondary skills.",
+      "source": "src/skill_reroller/weapon_results.py:257"
+    },
+    "error_232": {
+      "text": "Result index must be at least 1.",
+      "source": "src/skill_reroller/weapon_results.py:288"
+    },
+    "error_233": {
+      "text": "Select both a primary and a secondary skill.",
+      "source": "src/skill_reroller/weapon_results.py:290"
+    },
+    "error_234": {
+      "text": "Profile {code} no longer exists.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:128"
+    },
+    "error_235": {
+      "text": "Could not verify GP: {ex}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:135"
+    },
+    "error_236": {
+      "text": "Iterator {record['index']} is not ahead of GP {saved}. Only upgrades at iterator {saved + 1} or later can be targeted.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:139"
+    },
+    "error_237": {
+      "text": "Could not refresh targeted weapon highlights: {ex}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:165"
+    },
+    "error_238": {
+      "text": "Could not load Weapon Table Visualizer data: {ex}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:482"
+    },
+    "error_239": {
+      "text": "Table data could not be loaded",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:483"
+    },
+    "error_240": {
+      "text": "Could not load Weapon Table Visualizer: {ex}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:486"
+    },
+    "error_241": {
+      "text": "Right-click a known weapon cell ahead of GP to review and confirm adding it to that profile's Targeted Weapon List. Unknown cells and cells at or before GP cannot be targeted.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:545"
+    },
+    "error_242": {
+      "text": "Unrecognized weapon/element columns in {combined.filepath}.",
+      "source": "src/skill_reroller/weapon_tables.py:16"
+    },
+    "error_243": {
+      "text": "Unexpected columns in weapon table: {table.filepath}",
+      "source": "src/skill_reroller/weapon_tables.py:25"
+    },
+    "error_244": {
+      "text": "Invalid weapon: {weapon}",
+      "source": "src/skill_reroller/weapon_tables.py:45"
+    }
+  }
+}

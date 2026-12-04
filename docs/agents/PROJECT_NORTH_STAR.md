@@ -121,6 +121,8 @@ Question to ask:
 
 Provide practical value to hunters.
 
+Keep GUI wording maintainable: add new interface strings to the appropriate `data/gui` dictionary and link controls through `ui_text`, following `AGENT_INSTRUCTIONS.md`. Editable labels must not change stored data or gameplay safety checks.
+
 Examples:
 - Search tools
 - Position recovery

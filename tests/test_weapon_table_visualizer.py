@@ -21,6 +21,10 @@ def walk(control):
         yield from walk(content)
 
 
+def select_all(view):
+    next(c for c in walk(view) if isinstance(c, ft.TextButton) and c.text == "Select all").on_click(None)
+
+
 class WeaponTableVisualizerTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -79,7 +83,15 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         )
         checkboxes = [c for c in controls if isinstance(c, ft.Checkbox)]
         self.assertEqual(len(checkboxes), 2)
-        self.assertTrue(all(c.value for c in checkboxes))
+        self.assertFalse(any(c.value for c in checkboxes))
+        grid = next(
+            c.content for c in controls if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None
+        )
+        self.assertFalse(grid.controls[0].content.controls[0].content.controls)
+        self.assertTrue(all(
+            c.disabled for c in controls if isinstance(c, ft.OutlinedButton)
+            and c.text in ("Previous page", "Next page")
+        ))
         self.assertIn("next upgrade is 51", next(
             c.value for c in controls if isinstance(c, ft.Text) and "next upgrade is" in c.value
         ))
@@ -87,6 +99,8 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         clear_all = next(
             c for c in controls if isinstance(c, ft.TextButton) and c.text == "Clear all"
         )
+        checkboxes[0].on_change(Mock(control=Mock(value=True)))
+        self.assertTrue(grid.controls[0].content.controls[0].content.controls)
         clear_all.on_click(None)
         controls = list(walk(view))
         self.assertIn("Select one or more populated", next(
@@ -146,6 +160,9 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             [c.label for c in controls if isinstance(c, ft.Checkbox)],
             ["Water"],
         )
+        self.assertFalse(any(c.value for c in controls if isinstance(c, ft.Checkbox)))
+        self.assertFalse(grid.controls[0].content.controls[0].content.controls)
+        select_all.on_click(None)
         self.assertIn("0  ·  SAVED", "\n".join(
             c.value for c in walk(grid) if isinstance(c, ft.Text) and isinstance(c.value, str)
         ))
@@ -188,6 +205,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             page, lambda: self.root, lambda: selected_profile["id"],
             self.errors.append, (ft.Row(), ft.Row()), add_targeted_weapon=add_target,
         )
+        select_all(view)
         controls = list(walk(view))
         gestures = [
             c for c in controls if isinstance(c, ft.GestureDetector) and c.on_secondary_tap is not None
@@ -238,6 +256,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         ).weapons), 1)
         selected_profile["id"] = self.second.id
         reload()
+        select_all(view)
         original_callback(None)
         page.open.call_args.args[0].actions[1].on_click(None)
         self.assertFalse(TargetedWeaponList(
@@ -265,6 +284,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             self.errors.append, (ft.Row(), ft.Row()),
             add_targeted_weapon=lambda *args: added.append(args),
         )
+        select_all(view)
 
         def gesture_at(index):
             pan_area = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
@@ -303,6 +323,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
 
     def test_left_drag_pans_table_within_bounds_and_reset_returns_home(self):
         _, view, _ = self.make_view({"id": self.first.id})
+        select_all(view)
         controls = list(walk(view))
         pan_area = next(
             c for c in controls if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None
@@ -347,6 +368,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
                 page, lambda: self.root, lambda: self.first.id, self.errors.append, (),
                 add_targeted_weapon=Mock(),
             )
+            select_all(view)
             self.assertEqual(loader.call_count, len(WEAPONS) * len(ELEMENTS))
             pan_area = next(c for c in walk(view) if isinstance(c, ft.GestureDetector)
                             and c.on_pan_update is not None)
@@ -379,6 +401,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         store.save_resolved_count(self.first.id, 45)
         selected_profile = {"id": self.first.id}
         _, view, reload = self.make_view(selected_profile)
+        select_all(view)
 
         def yellow():
             return [c for c in walk(view) if isinstance(c, ft.Container) and c.bgcolor == ft.Colors.YELLOW]
@@ -399,12 +422,15 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         self.assertEqual(len(yellow()), 0)
         selected_profile["id"] = self.first.id
         reload()
+        self.assertEqual(len(yellow()), 0)
+        select_all(view)
         self.assertEqual(len(yellow()), 1)
         self.assertEqual(self.errors, [])
 
     def test_no_profile_and_invalid_jump_are_explicit(self):
         selected_profile = {"id": self.first.id}
         _, view, reload = self.make_view(selected_profile)
+        select_all(view)
         controls = list(walk(view))
         grid = next(c for c in controls if isinstance(c, ft.Column) and c.tight)
         self.assertTrue(grid.controls)

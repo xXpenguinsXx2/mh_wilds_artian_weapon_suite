@@ -1,5 +1,6 @@
 import hashlib
 import unittest
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, mock_open, patch
@@ -36,6 +37,9 @@ class OptionalTargetTests(unittest.TestCase):
         output = patch("src.skill_reroller.gui.OUTPUT_DIR", str(self.root))
         output.start()
         self.addCleanup(output.stop)
+        screenshots = patch("src.skill_reroller.gui.save_error_screenshot", create=True)
+        self.error_screenshot = screenshots.start()
+        self.addCleanup(screenshots.stop)
 
     def test_background_can_be_selected_remembered_and_turned_off(self):
         preference = self.root / "background.txt"
@@ -221,20 +225,31 @@ class OptionalTargetTests(unittest.TestCase):
         link.on_click(None)
         self.assertEqual(page.views[0].route, "/process")
 
-    def test_no_ocr_records_and_revisits_results_without_game_or_screenshot(self):
+    def test_auto_defaults_on_and_off_records_results_without_game_or_screenshot(self):
         ProfileStore(self.root).save_resolved_count(self.profile.id, 3)
         page = Mock(views=[], route="/reroll")
         create_app(page)
         page.on_route_change(None)
         controls = list(walk(page.views[0]))
-        mode = next(c for c in controls if isinstance(c, ft.Switch) and c.label == "No OCR")
+        mode = next(c for c in controls if isinstance(c, ft.Switch) and c.label == "Auto")
         run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
         auto_row = next(c for c in controls if isinstance(c, ft.Row) and run in c.controls)
         forward = next(c for c in controls if isinstance(c, ft.OutlinedButton) and c.text == "+")
         back = next(c for c in controls if isinstance(c, ft.OutlinedButton) and c.text == "-")
+        resume = next(c for c in controls if getattr(c, "label", None) == "Temporary Position (TP)")
+        warning = page.views[0].controls[-1].content.controls[0]
         primary = next(c for c in controls if getattr(c, "label", None) == "Primary skill")
         secondary = next(c for c in controls if getattr(c, "label", None) == "Secondary skill")
         save = next(c for c in controls if isinstance(c, ft.ElevatedButton) and c.text == "Save result")
+        manual_entry = next(c for c in controls if isinstance(c, ft.Column) and save in c.controls)
+        known_details = next(
+            c for c in controls if isinstance(c, ft.Card)
+            and any(isinstance(child, ft.Text) and child.value == "Recorded results" for child in walk(c))
+        )
+        self.assertTrue(mode.value)
+        self.assertTrue(auto_row.visible)
+        self.assertTrue(known_details.visible)
+        self.assertFalse(manual_entry.visible)
         folder = self.profile.output_dir(self.root)
         with (
             patch("src.skill_reroller.gui.GameLogic") as game,
@@ -242,36 +257,84 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.gui.ScreenReader") as screen,
             patch("src.skill_reroller.gui.OCRHandler") as ocr,
         ):
-            mode.value = True
+            mode.value = False
             mode.on_change(None)
             self.assertFalse(auto_row.visible)
+            self.assertFalse(known_details.visible)
+            self.assertTrue(manual_entry.visible)
             index = next(c for c in controls if isinstance(c, ft.Text) and c.value == "Result index: 3")
             save.on_click(None)
             self.assertIsNone(
                 WeaponResults(folder, folder.name, self.profile.weapon, self.profile.element).result_at(3)
             )
+            self.assertEqual(resume.value, "")
             primary.value, secondary.value = SERIES_SKILLS[0], GROUP_SKILLS[0]
+            with (
+                patch.object(WeaponResults, "save", side_effect=OSError("disk full")),
+            ):
+                save.on_click(None)
+            self.assertEqual(resume.value, "")
+            self.assertFalse(page.views[0].controls[-1].visible)
             save.on_click(None)
+            self.assertEqual(resume.value, "4")
+            self.assertIn("TP: 3 (+0)", warning.value)
             forward.on_click(None)
             self.assertEqual(index.value, "Result index: 4")
             self.assertFalse(primary.value)
+            primary.value, secondary.value = SERIES_SKILLS[0], GROUP_SKILLS[0]
+            save.on_click(None)
+            self.assertEqual(resume.value, "5")
+            self.assertIn("TP: 4 (+1)", warning.value)
             back.on_click(None)
             self.assertEqual((primary.value, secondary.value), (SERIES_SKILLS[0], GROUP_SKILLS[0]))
+            save.on_click(None)
+            self.assertEqual(resume.value, "5")
+            self.assertIn("TP: 4 (+1)", warning.value)
+            mode.value = True
+            mode.on_change(None)
+            mode.value = False
+            mode.on_change(None)
+            self.assertEqual(index.value, "Result index: 4")
+            save.on_click(None)
+            self.assertEqual(resume.value, "5")
+            back.on_click(None)
+            resume.value = "8"
+            save.on_click(None)
+            self.assertEqual(resume.value, "8")
+            self.assertIn("TP: 4 (+1)", warning.value)
             back.on_click(None)
             back.on_click(None)
             self.assertTrue(back.disabled)
             self.assertEqual(index.value, "Result index: 1")
-            mode.value = False
+            mode.value = True
             mode.on_change(None)
             self.assertTrue(auto_row.visible)
+            self.assertTrue(known_details.visible)
+            self.assertFalse(manual_entry.visible)
+            forward.on_click(None)
+            self.assertEqual(index.value, "Result index: 1")
+            save.on_click(None)
             for tool in (game, inputs, screen, ocr):
                 tool.assert_not_called()
         results = WeaponResults(folder, folder.name, self.profile.weapon, self.profile.element)
         self.assertEqual(results.result_at(3)["primary"], SERIES_SKILLS[0])
-        self.assertIsNone(results.result_at(4))
+        self.assertIsNone(results.result_at(1))
+        self.assertEqual(results.result_at(4)["primary"], SERIES_SKILLS[0])
         self.assertEqual(list(folder.rglob("*.png")), [])
-        self.assertFalse(page.views[0].controls[-1].visible)
+        self.assertTrue(page.views[0].controls[-1].visible)
         self.assertEqual(ProfileStore(self.root).get(self.profile.id).current_confirmed_count, 3)
+        with (
+            patch("src.skill_reroller.gui.GameLogic") as game,
+            patch("src.skill_reroller.gui.setup_logging"),
+            patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+            patch("src.skill_reroller.gui.toml.dump"),
+            patch("builtins.open", mock_open()),
+            patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+        ):
+            game.return_value.captures_saved = 0
+            game.return_value.stop_requested = True
+            run.on_click(None)
+            self.assertEqual(game.call_args.kwargs["capture_start_index"], 8)
 
     def test_empty_capture_status_retains_original_green_message(self):
         page = Mock(views=[], route="/reroll")
@@ -472,11 +535,13 @@ class OptionalTargetTests(unittest.TestCase):
                     self.assertIn("Press Alt + Q at any time to pause", warning.content.controls[0].value)
                     self.assertIn("click Resume Capture", warning.content.controls[0].value)
                     kwargs["on_reroll_started"]()
-                    self.assertIn("Capture in progress.", warning.content.controls[0].value)
+                    kwargs["on_capture_saved"](kwargs["capture_start_index"])
+                    self.assertIn("| Status: (Capturing OCR)", warning.content.controls[0].value)
                     self.assertNotIn("Resume automatic capture", warning.content.controls[0].value)
                     if alt_q:
                         kwargs["on_reroll_started"]()
                         game.captures_saved = 2
+                        kwargs["on_capture_saved"](kwargs["capture_start_index"] + 1)
                         kwargs["on_stop_requested"]()
 
                 game.run.side_effect = run_game
@@ -494,19 +559,21 @@ class OptionalTargetTests(unittest.TestCase):
         run_once(alt_q=False)
         self.assertTrue(back.disabled)
         self.assertEqual(run.text, "Capture Rerolls")
-        self.assertFalse(warning.visible)
+        self.assertTrue(warning.visible)
+        self.assertIn("Capture completed and returned to title without saving.", warning.content.controls[0].value)
+        self.assertIn("End time:", warning.content.controls[0].value)
         run_once(alt_q=True)
         self.assertFalse(back.disabled)
         self.assertEqual(run.text, "resume capture")
         self.assertTrue(warning.visible)
-        self.assertIn("Automatic capture paused.", warning.content.controls[0].value)
+        self.assertIn("| Status: (Paused)", warning.content.controls[0].value)
         self.assertNotIn("keyboard, mouse, or controller", warning.content.controls[0].value)
-        self.assertIn("TP: 2 (+2)", warning.content.controls[0].value.splitlines())
-        mode = next(c for c in controls if isinstance(c, ft.Switch) and c.label == "No OCR")
-        mode.value = True
+        self.assertEqual(warning.content.controls[0].value.splitlines()[0], "TP: 2 (+2) | Status: (Paused)")
+        mode = next(c for c in controls if isinstance(c, ft.Switch) and c.label == "Auto")
+        mode.value = False
         mode.on_change(None)
         self.assertTrue(any(isinstance(c, ft.Text) and c.value == "Result index: 2" for c in controls))
-        mode.value = False
+        mode.value = True
         mode.on_change(None)
         self.assertIn(
             "Resume automatic capture, or return to title without saving and reload your character.",
@@ -519,6 +586,9 @@ class OptionalTargetTests(unittest.TestCase):
             self.assertTrue(warning.visible)
 
         inputs = Mock()
+        inputs.return_to_title.side_effect = lambda: self.assertIn(
+            "| Status: (Returning to Title)", warning.content.controls[0].value,
+        )
         with (
             patch("src.skill_reroller.gui.InputManager", return_value=inputs),
             patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
@@ -852,7 +922,6 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
             patch("src.skill_reroller.game_logic.InputManager") as inputs,
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-            patch.object(GameLogic, "_calculate_available_attempts", return_value=3),
             patch.object(GameLogic, "_sleep_with_check", autospec=True, side_effect=stop_during_animation),
             patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
             patch("src.skill_reroller.gui.setup_logging"),
@@ -880,12 +949,16 @@ class OptionalTargetTests(unittest.TestCase):
         page.on_route_change(None)
         controls = list(walk(page.views[0]))
         delay = next(c for c in controls if getattr(c, "label", None) == "Reroll delay (s)")
+        mode = next(c for c in controls if isinstance(c, ft.Switch) and c.label == "Auto")
         run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
         waits = []
 
         def sleep(game, duration, *, finish_on_stop=False):
             waits.append(duration)
             self.assertTrue(delay.disabled)
+            mode.value = False
+            mode.on_change(None)
+            self.assertTrue(mode.value)
             game.stop_requested = True
             return True
 
@@ -893,7 +966,6 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
             patch("src.skill_reroller.game_logic.InputManager"),
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-            patch.object(GameLogic, "_calculate_available_attempts", return_value=3),
             patch.object(GameLogic, "_sleep_with_check", autospec=True, side_effect=sleep),
             patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
             patch("src.skill_reroller.gui.setup_logging"),
@@ -1043,6 +1115,287 @@ class OptionalTargetTests(unittest.TestCase):
         self.assertIn("move every existing master position forward by 3", dialog.content.value)
         next(action for action in dialog.actions if action.text == "Update master ledger").on_click(None)
         update.apply.assert_called_once_with()
+
+    def test_compact_ribbon_steps_latch_pausing_and_keep_normal_message_stable(self):
+        page = Mock(views=[], route="/reroll")
+        create_app(page)
+        page.on_route_change(None)
+        controls = list(walk(page.views[0]))
+        run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
+        next(c for c in controls if getattr(c, "label", None) == "Global Position (GP)").value = "896"
+        warning = page.views[0].controls[-1].content.controls[0]
+
+        def fake_game(**kwargs):
+            game = Mock(captures_saved=1, stop_requested=True)
+
+            def capture():
+                kwargs["on_capture_step"]("Acquiring")
+                kwargs["on_reroll_started"]()
+                message = warning.value.splitlines()[1:]
+                self.assertEqual(warning.value.splitlines()[0], "TP: 896 (+0) | Status: (Capturing OCR)")
+                self.assertNotIn("TP is unconfirmed", warning.value)
+                kwargs["on_stop_requested"]()
+                for step, label in (("Acquiring", "Capturing OCR"), ("Validating", "Validating")):
+                    kwargs["on_capture_step"](step)
+                    self.assertEqual(
+                        warning.value.splitlines()[0], f"TP: 896 (+0) | Status: ({label} - Pausing)",
+                    )
+                    self.assertEqual(warning.value.splitlines()[1:], message)
+                kwargs["on_capture_saved"](897)
+                kwargs["on_capture_step"]("Acquiring")
+                self.assertEqual(warning.value.splitlines()[0], "TP: 897 (+1) | Status: (Capturing OCR - Pausing)")
+                self.assertEqual(warning.value.splitlines()[1:], message)
+
+            game.run.side_effect = capture
+            return game
+
+        with (
+            patch("src.skill_reroller.gui.GameLogic", side_effect=fake_game),
+            patch("src.skill_reroller.gui.setup_logging"),
+            patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+            patch("src.skill_reroller.gui.toml.dump"),
+            patch("builtins.open", mock_open()),
+            patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+        ):
+            run.on_click(None)
+        self.assertEqual(warning.value.splitlines()[0], "TP: 897 (+1) | Status: (Paused)")
+        self.assertNotIn("- Pausing", warning.value)
+
+    def test_capture_times_preserve_start_on_resume_and_end_after_successful_return(self):
+        page = Mock(views=[], route="/reroll")
+        create_app(page)
+        page.on_route_change(None)
+        controls = list(walk(page.views[0]))
+        run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
+        next(c for c in controls if getattr(c, "label", None) == "Rerolls to capture").value = "2"
+        panel = page.views[0].controls[-1]
+        warning = panel.content.controls[0]
+        start = datetime(2026, 11, 21, 21, 54, 0)
+        resume = datetime(2026, 11, 21, 22, 0, 0)
+        end = datetime(2026, 11, 21, 22, 1, 0)
+        new_start = datetime(2026, 11, 21, 22, 5, 0)
+        new_end = datetime(2026, 11, 21, 22, 6, 0)
+        run_count = 0
+
+        with (
+            patch("src.skill_reroller.gui.datetime") as clock,
+            patch("src.skill_reroller.gui.GameLogic") as game_factory,
+            patch("src.skill_reroller.gui.setup_logging"),
+            patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+            patch("src.skill_reroller.gui.toml.dump"),
+            patch("builtins.open", mock_open()),
+            patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+        ):
+            clock.now.return_value = start
+
+            def fake_game(**kwargs):
+                nonlocal run_count
+                run_count += 1
+                game = Mock(captures_saved=1, stop_requested=run_count == 1)
+
+                def capture():
+                    expected_start = start if run_count < 3 else new_start
+                    self.assertIn(f"Start time: {expected_start:%Y-%m-%d %H:%M:%S}", warning.value)
+                    self.assertNotIn("End time:", warning.value)
+                    kwargs["on_reroll_started"]()
+                    kwargs["on_capture_saved"](kwargs["capture_start_index"])
+                    if game.stop_requested:
+                        kwargs["on_stop_requested"]()
+                        clock.now.return_value = resume
+                    else:
+                        kwargs["on_capture_step"]("Returning")
+                        self.assertIn("| Status: (Returning to Title)", warning.value)
+                        clock.now.return_value = end if run_count == 2 else new_end
+
+                game.run.side_effect = capture
+                return game
+
+            game_factory.side_effect = fake_game
+            run.on_click(None)
+            self.assertIn("Start time: 2026-11-21 21:54:00", warning.value)
+            self.assertNotIn("End time:", warning.value)
+            run.on_click(None)
+            self.assertTrue(panel.visible)
+            self.assertIn("Start time: 2026-11-21 21:54:00", warning.value)
+            self.assertIn("End time: 2026-11-21 22:01:00", warning.value)
+            self.assertIn("Capture completed and returned to title without saving.", warning.value)
+            self.assertNotIn("Return to title without saving and reload", warning.value)
+            self.assertEqual(warning.value.splitlines()[0], "TP: 0 (+0) | Status: (Completed)")
+            page.route = "/"
+            page.on_route_change(None)
+            self.assertIs(page.views[0].controls[-1], panel)
+            self.assertTrue(panel.visible)
+            page.route = "/reroll"
+            page.on_route_change(None)
+            clock.now.return_value = new_start
+            run.on_click(None)
+            self.assertIn("Start time: 2026-11-21 22:05:00", warning.value)
+            self.assertIn("End time: 2026-11-21 22:06:00", warning.value)
+            next(c for c in walk(panel) if isinstance(c, ft.IconButton)).on_click(None)
+            self.assertFalse(panel.visible)
+            self.assertNotIn("Start time:", warning.value)
+            self.assertNotIn("End time:", warning.value)
+
+    def test_capture_end_time_requires_successful_automatic_return(self):
+        for outcome in ("return_disabled", "return_failed", "capture_failed"):
+            with self.subTest(outcome=outcome):
+                page = Mock(views=[], route="/reroll")
+                create_app(page)
+                page.on_route_change(None)
+                controls = list(walk(page.views[0]))
+                run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
+                next(c for c in controls if isinstance(c, ft.Checkbox)
+                     and c.label == "Return to title without saving after completion").value = (
+                         outcome != "return_disabled"
+                     )
+                with (
+                    patch("src.skill_reroller.gui.GameLogic") as game,
+                    patch("src.skill_reroller.gui.setup_logging"),
+                    patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+                    patch("src.skill_reroller.gui.toml.dump"),
+                    patch("builtins.open", mock_open()),
+                    patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+                ):
+                    game.return_value.captures_saved = 0 if outcome == "capture_failed" else 1
+                    game.return_value.stop_requested = outcome != "return_disabled"
+                    if outcome == "return_failed":
+                        game.return_value.run.side_effect = ReturnToTitleError("Menu mismatch")
+                    elif outcome == "capture_failed":
+                        game.return_value.run.side_effect = RuntimeError("Capture failed")
+                    run.on_click(None)
+                warning = page.views[0].controls[-1].content.controls[0]
+                self.assertIn("Start time:", warning.value)
+                self.assertNotIn("End time:", warning.value)
+                self.assertNotIn("Capture completed and returned to title", warning.value)
+
+    def test_ribbon_tracks_900_verified_captures_across_pauses(self):
+        page = Mock(views=[], route="/reroll")
+        create_app(page)
+        page.on_route_change(None)
+        controls = list(walk(page.views[0]))
+        run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
+        resume = next(c for c in controls if getattr(c, "label", None) == "Temporary Position (TP)")
+        next(c for c in controls if getattr(c, "label", None) == "Global Position (GP)").value = "896"
+        next(c for c in controls if getattr(c, "label", None) == "Rerolls to capture").value = "900"
+        next(c for c in controls if isinstance(c, ft.Checkbox)
+             and c.label == "Return to title without saving after completion").value = False
+        warning = page.views[0].controls[-1].content.controls[0]
+        batches = iter((100, 0, 250, 550))
+        verified_index = 896
+
+        def fake_game(**kwargs):
+            count = next(batches)
+            game = Mock(captures_saved=0, stop_requested=count != 550)
+
+            def capture():
+                nonlocal verified_index
+                for offset in range(count):
+                    kwargs["on_reroll_started"]()
+                    self.assertNotIn(f"TP: {verified_index + 1} (", warning.value)
+                    kwargs["on_capture_saved"](kwargs["capture_start_index"] + offset)
+                    game.captures_saved += 1
+                    verified_index = kwargs["capture_start_index"] + offset
+                    self.assertIn(f"TP: {verified_index} (+{verified_index - 896})", warning.value)
+                if game.stop_requested:
+                    kwargs["on_stop_requested"]()
+
+            game.run.side_effect = capture
+            return game
+
+        with (
+            patch("src.skill_reroller.gui.GameLogic", side_effect=fake_game),
+            patch("src.skill_reroller.gui.setup_logging"),
+            patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+            patch("src.skill_reroller.gui.toml.dump"),
+            patch("builtins.open", mock_open()),
+            patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+        ):
+            for expected in (996, 996, 1246, 1796):
+                run.on_click(None)
+                self.assertIn(f"TP: {expected} (+{expected - 896})", warning.value)
+                self.assertEqual(resume.value, str(expected + 1))
+        self.assertEqual(ProfileStore(self.root).get(self.profile.id).current_confirmed_count, 896)
+
+    def test_unverified_capture_requires_confirmation_before_retrying_same_index(self):
+        for saved_before_error in (0, 2):
+            with self.subTest(saved_before_error=saved_before_error):
+                self.error_screenshot.reset_mock()
+                page = Mock(views=[], route="/reroll")
+                create_app(page)
+                page.on_route_change(None)
+                controls = list(walk(page.views[0]))
+                run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
+                resume = next(c for c in controls if getattr(c, "label", None) == "Temporary Position (TP)")
+                manual = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Manual Capture")
+                next(c for c in controls if getattr(c, "label", None) == "Global Position (GP)").value = "896"
+                warning = page.views[0].controls[-1]
+                attempts = []
+                failed_index = 897 + saved_before_error
+
+                def fake_game(**kwargs):
+                    attempts.append(kwargs["capture_start_index"])
+                    game = Mock(captures_saved=0, stop_requested=True)
+
+                    def capture():
+                        if len(attempts) == 1:
+                            for offset in range(saved_before_error):
+                                kwargs["on_reroll_started"]()
+                                kwargs["on_capture_saved"](kwargs["capture_start_index"] + offset)
+                                game.captures_saved += 1
+                            kwargs["on_reroll_started"]()
+                            raise RuntimeError("Question-mark skill placeholder")
+                        kwargs["on_reroll_started"]()
+                        kwargs["on_capture_saved"](kwargs["capture_start_index"])
+                        game.captures_saved = 1
+                        kwargs["on_stop_requested"]()
+
+                    game.run.side_effect = capture
+                    return game
+
+                with (
+                    patch("src.skill_reroller.gui.GameLogic", side_effect=fake_game),
+                    patch("src.skill_reroller.gui.setup_logging"),
+                    patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
+                    patch("src.skill_reroller.gui.toml.dump"),
+                    patch("builtins.open", mock_open()),
+                    patch("src.skill_reroller.gui.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
+                ):
+                    with self.assertLogs(level="CRITICAL"):
+                        run.on_click(None)
+                    self.assertTrue(warning.visible)
+                    self.assertIn("TP is unconfirmed", warning.content.controls[0].value)
+                    self.assertEqual(
+                        warning.content.controls[0].value.splitlines()[0],
+                        f"TP: {failed_index - 1} (+{saved_before_error}) | Status: (Errored)",
+                    )
+                    self.assertFalse(run.disabled)
+                    self.assertTrue(manual.disabled)
+                    self.assertEqual(run.text, "resume capture")
+                    self.assertEqual(resume.value, str(failed_index))
+                    self.error_screenshot.assert_called_once_with("capture")
+                    resume.value = str(failed_index + 1)
+                    run.on_click(None)
+                    self.assertEqual(attempts, [897])
+                    self.assertIn(
+                        f"must resume at index {failed_index}", page.open.call_args.args[0].content.value,
+                    )
+                    resume.value = str(failed_index)
+                    run.on_click(None)
+                    dialog = page.open.call_args.args[0]
+                    self.assertEqual(dialog.title.value, "Confirm capture recovery")
+                    self.assertIn(f"index {failed_index}", dialog.content.value)
+                    self.assertEqual(attempts, [897])
+                    dialog.actions[0].on_click(None)
+                    self.assertIn("TP is unconfirmed", warning.content.controls[0].value)
+                    self.assertEqual(attempts, [897])
+                    run.on_click(None)
+                    page.open.call_args.args[0].actions[-1].on_click(None)
+                    self.assertEqual(attempts, [897, failed_index])
+                    self.assertEqual(resume.value, str(failed_index + 1))
+                    self.assertNotIn("TP is unconfirmed", warning.content.controls[0].value)
+                    self.assertIn(f"TP: {failed_index} (+{saved_before_error + 1})", warning.content.controls[0].value)
+                    self.assertFalse(manual.disabled)
+                    self.assertEqual(ProfileStore(self.root).get(self.profile.id).current_confirmed_count, 896)
 
     def test_capture_resume_uses_next_saved_index_after_stop(self):
         page = Mock()

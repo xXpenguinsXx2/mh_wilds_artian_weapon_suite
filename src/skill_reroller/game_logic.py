@@ -1,8 +1,9 @@
 import time
 import logging
 from collections.abc import Callable
+from itertools import count
+from typing import Literal
 import cv2
-import re
 import keyboard
 from pathlib import Path
 from datetime import datetime
@@ -12,7 +13,6 @@ from .capture_batch import (
     validate_character_name,
 )
 from .config import (
-    COORDINATES,
     DELAYS,
     OUTPUT_DIR,
     TARGET_COMBINATIONS,
@@ -28,9 +28,11 @@ from .screen_reader import ScreenReader
 from .input_manager import InputManager
 from .table_manager import TableManager
 from .utils import calculate_similarity
+from .ui_strings import ui_text
 
 
 ALL_SKILLS = SERIES_SKILLS + GROUP_SKILLS
+CaptureStep = Literal["Acquiring", "Validating", "Returning", "Errored"]
 
 
 class GameLogic:
@@ -51,6 +53,8 @@ class GameLogic:
         profile_suffix: str | None = None,
         on_stop_requested: Callable[[], None] | None = None,
         on_reroll_started: Callable[[], None] | None = None,
+        on_capture_saved: Callable[[int], None] | None = None,
+        on_capture_step: Callable[[CaptureStep], None] | None = None,
         reroll_delay: float | None = None,
     ):
         self.logger = logging.getLogger(__name__)
@@ -61,18 +65,16 @@ class GameLogic:
             validate_character_name(character_name) if character_name is not None else None
         )
         if capture_start_index is not None and capture_start_index < 1:
-            raise ValueError("Starting run index must be at least 1.")
+            raise ValueError(ui_text('error_054'))
         self.capture_start_index = capture_start_index
         self.captures_saved = 0
 
         self.session_timestamp = timestamp
 
-        self.initial_materials = []
         self.history = []
 
         self.current_session_results = []
 
-        self.total_points_start = 0
         if weapon_name is None:
             weapon_name = "Unknown"
         if weapon_element is None:
@@ -92,6 +94,8 @@ class GameLogic:
         self.stop_requested = False
         self.on_stop_requested = on_stop_requested
         self.on_reroll_started = on_reroll_started
+        self.on_capture_saved = on_capture_saved
+        self.on_capture_step = on_capture_step
         self.reroll_delay = (
             DELAYS["REROLL_ANIMATION"] if reroll_delay is None else float(reroll_delay)
         )
@@ -117,22 +121,6 @@ class GameLogic:
 
     def run(self):
         self.input_manager.focus_window(required=True)
-        available_attempts = self._calculate_available_attempts()
-
-        if self.max_attempts == 0:
-            self.max_attempts = available_attempts
-            self.logger.info(
-                f"Mode: Auto (0). Max attempts set to {self.max_attempts} based on materials."
-            )
-        else:
-            self.logger.info(
-                f"Mode: Manual ({self.max_attempts}). Available materials for: {available_attempts} attempts."
-            )
-            if self.max_attempts > available_attempts:
-                self.logger.warning(
-                    f"Warning: Configured attempts ({self.max_attempts}) exceeds available materials ({available_attempts}). Capping to {available_attempts}."
-                )
-                self.max_attempts = available_attempts
 
         self.logger.info(
             f"Starting reroll loop. Press '{STOP_KEY}' to stop gracefully."
@@ -147,17 +135,18 @@ class GameLogic:
             folder.mkdir(parents=True, exist_ok=True)
 
         try:
-            for i in range(self.max_attempts):
+            attempts = range(self.max_attempts) if self.max_attempts else count()
+            for i in attempts:
                 # Check for the stop key.
                 if self._check_stop_key():
                     break
 
                 self.current_attempt = i + 1
                 self.logger.info(
-                    f"--- Attempt {self.current_attempt} / {self.max_attempts} ---"
+                    f"--- Attempt {self.current_attempt} / {self.max_attempts or 'unlimited'} ---"
                 )
 
-                # Perform the reroll.
+                self._report_capture_step("Acquiring")
                 self._perform_reroll_action()
                 if self.on_reroll_started is not None:
                     self.on_reroll_started()
@@ -171,11 +160,11 @@ class GameLogic:
                 if folder is not None and start_index is not None:
                     self._check_stop_key()
                     image = self.screen_reader.get_skill_area_image()
+                    self._report_capture_step("Validating")
                     try:
                         if self.ocr.has_unrevealed_skills(image):
                             raise RuntimeError(
-                                "Question-mark skill placeholder detected; the weapon "
-                                "may not have rerolled."
+                                ui_text('error_055')
                             )
                     except RuntimeError as error:
                         diagnostics = folder / "diagnostics"
@@ -185,15 +174,15 @@ class GameLogic:
                             filename_prefix=self.capture_filename_prefix,
                         )
                         raise RuntimeError(
-                            f"Capture stopped at index {start_index + i}: {error} "
-                            f"Diagnostic saved to {diagnostic_path}. "
-                            "No further game inputs were sent."
+                            ui_text('error_056', **{'start_index + i': start_index + i}, error=error, diagnostic_path=diagnostic_path)
                         ) from error
                     save_capture(
                         folder, start_index + i, image, self.character_name,
                         filename_prefix=self.capture_filename_prefix,
                     )
                     self.captures_saved += 1
+                    if self.on_capture_saved is not None:
+                        self.on_capture_saved(start_index + i)
                     self._check_stop_key()
                     if self.target_combinations:
                         skills = self.ocr.extract_text(image, skill_lines=True)
@@ -204,6 +193,7 @@ class GameLogic:
                                 self.logger.info("Stopping at confirmation screen; capture saved.")
                                 stopped_on_match = True
                                 break
+                    self._report_capture_step("Acquiring")
                     self.input_manager.select_no_and_confirm()
                     if self._check_stop_key():
                         break
@@ -266,6 +256,7 @@ class GameLogic:
                     self.logger.info(
                         "Attempts exhausted or target found. Executing return_to_title sequence."
                     )
+                    self._report_capture_step("Returning")
                     self.input_manager.return_to_title()
                 else:
                     self.logger.info(
@@ -285,6 +276,10 @@ class GameLogic:
         finally:
             if start_index is None:
                 self._finalize()
+
+    def _report_capture_step(self, step: CaptureStep):
+        if self.on_capture_step is not None:
+            self.on_capture_step(step)
 
     def _check_stop_key(self) -> bool:
         if self.stop_requested:
@@ -312,65 +307,6 @@ class GameLogic:
                 return True
             time.sleep(min(interval, end_time - time.time()))
         return self.stop_requested
-
-    def _calculate_available_attempts(self) -> int:
-        self.logger.info("Calculating available attempts from materials...")
-        full_img = self.screen_reader.capture_screen()
-
-        total_points = 0
-        self.initial_materials = []
-
-        for i, area in enumerate(COORDINATES["MATERIAL_ROWS"]):
-            cropped = self.screen_reader.crop_from_rect(full_img, area)
-            texts = self.ocr.extract_text(cropped)
-            self.logger.info(f"Row {i+1} texts: {texts}")
-
-            numbers = []
-            for t in texts:
-                nums = re.findall(r"\d+", t)
-                for n in nums:
-                    numbers.append(int(n))
-
-            if len(numbers) >= 2:
-                val = numbers[0]
-                count = numbers[1]
-                if val not in [250, 500]:
-                    self.logger.warning(f"Unexpected point value: {val}.")
-
-                points = val * count
-                total_points += points
-                self.initial_materials.append(
-                    {"row": i + 1, "value": val, "count": count, "subtotal": points}
-                )
-                self.logger.info(f"Row {i+1}: {val} pts * {count} items = {points} pts")
-            else:
-                self.logger.warning(
-                    f"Could not detect 2 numbers in row {i+1}. Detected: {numbers}"
-                )
-
-        if total_points > 0:
-            calc = total_points // 1500
-            self.logger.info(
-                f"Total Points: {total_points}. Calculated Max Attempts: {calc}"
-            )
-            self.total_points_start = total_points
-            return calc
-        else:
-            self.logger.error("Failed to calculate points using OCR.")
-            # Save a debug image.
-            try:
-                self.session_dir.mkdir(parents=True, exist_ok=True)
-                debug_path = self.session_dir / "debug_failed_calc.jpg"
-                cv2.imwrite(str(debug_path), full_img)
-                self.logger.error(
-                    f"Saved debug screenshot to {debug_path} for investigation."
-                )
-            except Exception as e:
-                self.logger.error(f"Failed to save debug screenshot: {e}")
-
-            raise RuntimeError(
-                "Could not calculate max attempts from screen. Check debug image."
-            )
 
     def _perform_reroll_action(self):
         self.input_manager.execute_reroll_sequence()
@@ -522,7 +458,6 @@ class GameLogic:
                     f.write(f"- **Character**: {self.character_name}\n")
                 f.write(f"- **Weapon**: {self.weapon_name}\n")
                 f.write(f"- **Element**: {self.weapon_element}\n")
-                f.write(f"- **Starting total points**: {self.total_points_start}\n")
                 f.write(f"- **Reroll attempts**: {self.current_attempt}\n")
                 f.write(f"- **Target combinations**:\n")
                 if self.target_combinations:
@@ -530,17 +465,6 @@ class GameLogic:
                         f.write(f"  - {combo}\n")
                 else:
                     f.write("  - (none)\n")
-                f.write("\n")
-
-                f.write("## Material Status\n\n")
-                f.write("| Row | Unit value | Quantity | Subtotal |\n")
-                f.write("| :--- | :--- | :--- | :--- |\n")
-                for mat in self.initial_materials:
-                    f.write(
-                        f"| {mat['row']} | {mat['value']} | {mat['count']} | {mat['subtotal']} |\n"
-                    )
-                if not self.initial_materials:
-                    f.write("| - | - | - | - |\n")
                 f.write("\n")
 
                 f.write("## Reroll History\n\n")

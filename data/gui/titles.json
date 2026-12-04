@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "titles": {
+    "title_001": {
+      "text": "Environment Settings",
+      "source": "src/skill_reroller/environment_view.py:306"
+    },
+    "title_002": {
+      "text": "MH Wilds Artian Weapon Suite",
+      "source": "src/skill_reroller/gui.py:81"
+    },
+    "title_003": {
+      "text": "New Character Profile",
+      "source": "src/skill_reroller/gui.py:316"
+    },
+    "title_004": {
+      "text": "Confirm capture recovery",
+      "source": "src/skill_reroller/gui.py:789"
+    },
+    "title_005": {
+      "text": "Results already recorded",
+      "source": "src/skill_reroller/gui.py:823"
+    },
+    "title_006": {
+      "text": "Confirm OCR: {path.name}",
+      "source": "src/skill_reroller/gui.py:1153"
+    },
+    "title_007": {
+      "text": "Update skill picture: {current.primary} + {current.secondary}?",
+      "source": "src/skill_reroller/gui.py:1228"
+    },
+    "title_008": {
+      "text": "Clean up processed PNGs?",
+      "source": "src/skill_reroller/gui.py:1313"
+    },
+    "title_009": {
+      "text": "Index {index} — {weapon} / {element}",
+      "source": "src/skill_reroller/gui.py:1852"
+    },
+    "title_010": {
+      "text": "Weapon Results Search",
+      "source": "src/skill_reroller/gui.py:2017"
+    },
+    "title_011": {
+      "text": "Archive compiled weapon result files?",
+      "source": "src/skill_reroller/gui.py:2135"
+    },
+    "title_012": {
+      "text": "Update the local master ledger?",
+      "source": "src/skill_reroller/gui.py:2175"
+    },
+    "title_013": {
+      "text": "Send feedback",
+      "source": "src/skill_reroller/gui.py:2851"
+    },
+    "title_014": {
+      "text": "Re-Roll Automation Tool",
+      "source": "src/skill_reroller/gui.py:3074"
+    },
+    "title_015": {
+      "text": "Add to Targeted Weapon List?",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:169"
+    },
+    "title_016": {
+      "text": "Weapon Table Visualizer",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:524"
+    }
+  }
+}

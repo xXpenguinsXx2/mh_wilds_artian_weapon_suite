@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "labels": {
+    "label_001": {
+      "text": "Weapon type",
+      "source": "src/skill_reroller/armory.py:22"
+    },
+    "label_002": {
+      "text": "Element / status",
+      "source": "src/skill_reroller/armory.py:23"
+    },
+    "label_003": {
+      "text": "Primary skill",
+      "source": "src/skill_reroller/armory.py:24"
+    },
+    "label_004": {
+      "text": "Secondary skill",
+      "source": "src/skill_reroller/armory.py:25"
+    },
+    "label_005": {
+      "text": "Infusion",
+      "source": "src/skill_reroller/armory.py:27"
+    },
+    "label_006": {
+      "text": "Reinforcement",
+      "source": "src/skill_reroller/armory.py:27"
+    },
+    "label_007": {
+      "text": "Production bonuses",
+      "source": "src/skill_reroller/armory_view.py:48"
+    },
+    "label_008": {
+      "text": "Reinforcement bonuses",
+      "source": "src/skill_reroller/armory_view.py:66"
+    },
+    "label_009": {
+      "text": "Infusion {slot}",
+      "source": "src/skill_reroller/armory_view.py:291"
+    },
+    "label_010": {
+      "text": "Focus",
+      "source": "src/skill_reroller/armory_view.py:299"
+    },
+    "label_011": {
+      "text": "Reinforcement {slot} type",
+      "source": "src/skill_reroller/armory_view.py:309"
+    },
+    "label_012": {
+      "text": "Reinforcement {slot} rank",
+      "source": "src/skill_reroller/armory_view.py:315"
+    },
+    "label_013": {
+      "text": "{target['weapon']} · {target['element']} · #{target['index']}\n{target['primary']} / {target['secondary']}",
+      "source": "src/skill_reroller/armory_view.py:428"
+    },
+    "label_014": {
+      "text": "Weapon type / name",
+      "source": "src/skill_reroller/armory_view.py:445"
+    },
+    "label_015": {
+      "text": "Production Bonus",
+      "source": "src/skill_reroller/armory_view.py:448"
+    },
+    "label_016": {
+      "text": "Element Type & Focus",
+      "source": "src/skill_reroller/armory_view.py:451"
+    },
+    "label_017": {
+      "text": "Active Skills",
+      "source": "src/skill_reroller/armory_view.py:454"
+    },
+    "label_018": {
+      "text": "Reinforcement Bonus",
+      "source": "src/skill_reroller/armory_view.py:457"
+    },
+    "label_019": {
+      "text": "Choose a saved target",
+      "source": "src/skill_reroller/armory_view.py:493"
+    },
+    "label_020": {
+      "text": "Skill capture preset",
+      "source": "src/skill_reroller/environment_view.py:72"
+    },
+    "label_021": {
+      "text": "Output folder",
+      "source": "src/skill_reroller/gui.py:107"
+    },
+    "label_022": {
+      "text": "Weapon type",
+      "source": "src/skill_reroller/gui.py:129"
+    },
+    "label_023": {
+      "text": "Element / status",
+      "source": "src/skill_reroller/gui.py:141"
+    },
+    "label_024": {
+      "text": "Character Profile",
+      "source": "src/skill_reroller/gui.py:155"
+    },
+    "label_025": {
+      "text": "GP",
+      "source": "src/skill_reroller/gui.py:169"
+    },
+    "label_026": {
+      "text": "Profile name",
+      "source": "src/skill_reroller/gui.py:290"
+    },
+    "label_027": {
+      "text": "Global Position (GP)",
+      "source": "src/skill_reroller/gui.py:327"
+    },
+    "label_028": {
+      "text": "Temporary Position (TP)",
+      "source": "src/skill_reroller/gui.py:342"
+    },
+    "label_029": {
+      "text": "{weapon} / {element}",
+      "source": "src/skill_reroller/gui.py:379"
+    },
+    "label_030": {
+      "text": "Rerolls to capture",
+      "source": "src/skill_reroller/gui.py:448"
+    },
+    "label_031": {
+      "text": "Reroll delay (s)",
+      "source": "src/skill_reroller/gui.py:466"
+    },
+    "label_032": {
+      "text": "Return to title without saving after completion",
+      "source": "src/skill_reroller/gui.py:491"
+    },
+    "label_033": {
+      "text": "Primary Skill",
+      "source": "src/skill_reroller/gui.py:1126"
+    },
+    "label_034": {
+      "text": "Secondary Skill",
+      "source": "src/skill_reroller/gui.py:1132"
+    },
+    "label_035": {
+      "text": "Auto",
+      "source": "src/skill_reroller/gui.py:1395"
+    },
+    "label_036": {
+      "text": "Primary skill",
+      "source": "src/skill_reroller/gui.py:1399"
+    },
+    "label_037": {
+      "text": "Secondary skill",
+      "source": "src/skill_reroller/gui.py:1402"
+    },
+    "label_038": {
+      "text": "Result index: {manual_index}",
+      "source": "src/skill_reroller/gui.py:1410"
+    },
+    "label_039": {
+      "text": "{weapon} / {element} ({count} pending)",
+      "source": "src/skill_reroller/gui.py:2106"
+    },
+    "label_040": {
+      "text": "Submission folder (optional)",
+      "source": "src/skill_reroller/gui.py:2324"
+    },
+    "label_041": {
+      "text": "Your feedback",
+      "source": "src/skill_reroller/gui.py:2812"
+    },
+    "label_042": {
+      "text": "Background",
+      "source": "src/skill_reroller/gui.py:2979"
+    },
+    "label_043": {
+      "text": "Iterator",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:114"
+    },
+    "label_044": {
+      "text": "No tables selected",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:335"
+    },
+    "label_045": {
+      "text": "Rows {start + 1}–{end} of {len(indices)}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:360"
+    },
+    "label_046": {
+      "text": "Data unavailable",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:484"
+    },
+    "label_047": {
+      "text": "No data",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:510"
+    }
+  }
+}

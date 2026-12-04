@@ -23,13 +23,13 @@ from .config import (
     LAST_ELEMENT,
     FEEDBACK_EMAIL,
 )
-from .game_logic import GameLogic
+from .game_logic import CaptureStep, GameLogic
 from .capture_batch import (
     capture_folder,
     indexed_captures, profile_capture_prefix, save_capture,
 )
 from .input_manager import InputManager, ReturnToTitleError
-from .screen_reader import ScreenReader
+from .screen_reader import ScreenReader, save_error_screenshot
 from .profiles import (
     DEFAULT_REROLL_DELAY, MAX_REROLL_DELAY, MIN_REROLL_DELAY, CaptureSettings, Profile,
     ProfileStore, migrate_profile, validate_reroll_delay,
@@ -49,6 +49,7 @@ from .targeted_weapons import TargetedWeaponList
 from .weapon_table_visualizer import weapon_table_visualizer_view
 from .image_archive import plan_capture_cleanup, find_archived_captures, cleanup_archived_captures, read_capture_image
 from .skill_library import SkillPicture
+from .ui_strings import ui_text
 
 
 def setup_logging(timestamp: str):
@@ -71,14 +72,14 @@ MASTER_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "master_gl.p
 BACKGROUND_DIR = MASTER_LEDGER_PATH.parent / "backgrounds"
 BACKGROUND_PREFERENCE = MASTER_LEDGER_PATH.parent / "background.txt"
 BACKGROUNDS = {
-    "white-sands.jpg": "White Sands (Windward Plains)",
-    "hoh-rainforest.jpg": "Hoh Rain Forest (Scarlet Forest)",
-    "kilauea.jpg": "Kilauea (Oilwell Basin)",
+    "white-sands.jpg": ui_text('text_046'),
+    "hoh-rainforest.jpg": ui_text('text_047'),
+    "kilauea.jpg": ui_text('text_048'),
 }
 
 
 def create_app(page: ft.Page):
-    page.title = "MH Wilds Artian Weapon Suite"
+    page.title = ui_text('title_002')
     page.theme_mode = ft.ThemeMode.DARK
     page.theme = ft.Theme(color_scheme_seed=ft.Colors.AMBER)
     page.padding = 20
@@ -104,18 +105,17 @@ def create_app(page: ft.Page):
 
     output_path = ft.TextField(value=OUTPUT_DIR)
     output_folder_input = ft.TextField(
-        label="Output folder",
+        label=ui_text('label_021'),
         value=OUTPUT_DIR,
         read_only=False,
         expand=True,
         border_color=ft.Colors.GREY_500,
-        tooltip="Root folder for profiles.json and each profile's captures and weapon JSON files. "
-        "Saving a different folder loads its profiles and clears the capture TP.",
+        tooltip=ui_text('tooltip_004'),
     )
 
     folder_picker_button = ft.IconButton(
         icon=ft.Icons.FOLDER_OPEN,
-        tooltip="Choose an output folder",
+        tooltip=ui_text('tooltip_005'),
         on_click=lambda _: get_directory_dialog.get_directory_path(),
     )
 
@@ -126,19 +126,18 @@ def create_app(page: ft.Page):
 
     # --- Weapon Selection ---
     weapon_dropdown = ft.Dropdown(
-        label="Weapon type",
+        label=ui_text('label_022'),
         options=[ft.dropdown.Option(w) for w in WEAPONS],
         value=(
             LAST_WEAPON if LAST_WEAPON in WEAPONS else (WEAPONS[0] if WEAPONS else None)
         ),
         expand=True,
         border_color=ft.Colors.GREY_500,
-        tooltip="Select the weapon shown in-game. This determines the capture folder, "
-        "filename alias, and weapon JSON; it does not select a weapon in the game.",
+        tooltip=ui_text('tooltip_006'),
     )
 
     element_dropdown = ft.Dropdown(
-        label="Element / status",
+        label=ui_text('label_023'),
         options=[ft.dropdown.Option(e) for e in ELEMENTS],
         value=(
             LAST_ELEMENT
@@ -147,37 +146,35 @@ def create_app(page: ft.Page):
         ),
         expand=True,
         border_color=ft.Colors.GREY_500,
-        tooltip="Select the weapon's element or status effect. This determines the "
-        "capture folder and filename code; it does not change the game.",
+        tooltip=ui_text('tooltip_007'),
     )
 
     profile_selector = ft.Dropdown(
-        label="Character Profile",
+        label=ui_text('label_024'),
         options=[],
         expand=True,
-        tooltip="Keep each character's captures and weapon results separate. The code beside "
-        "the name is the last six characters of its UUID. Loads that character's last capture counts.",
+        tooltip=ui_text('tooltip_008'),
     )
     NEW_PROFILE_SENTINEL = "__new_profile__"
     visualizer_refresh = {"callback": None}
     armory_refresh = {"callback": None}
     home_resolved_count = ft.Text(
         "", visible=False,
-        tooltip="Global Position (GP): this profile's saved position, not unsaved scouting progress.",
+        tooltip=ui_text('tooltip_009'),
     )
     finder_iterator = ft.TextField(
-        label="GP",
+        label=ui_text('label_025'),
         value="",
         read_only=True,
         disabled=True,
         color=ft.Colors.GREY_500,
         border_color=ft.Colors.GREY_500,
-        tooltip="Global Position (GP): the saved position. Select a finder result to update it.",
+        tooltip=ui_text('tooltip_010'),
     )
 
     def load_profile_setup(profile: Profile):
         finder_iterator.value = str(profile.current_confirmed_count)
-        home_resolved_count.value = f"GP: {profile.current_confirmed_count}"
+        home_resolved_count.value = ui_text('text_049', **{'profile.current_confirmed_count': profile.current_confirmed_count})
         home_resolved_count.visible = True
         max_attempts_input.value = str(profile.max_attempts)
         confirmed_count_input.value = str(profile.current_confirmed_count)
@@ -200,19 +197,19 @@ def create_app(page: ft.Page):
         try:
             store = ProfileStore(Path((output_path.value or "").strip() or OUTPUT_DIR))
             profile_selector.options = [
-                ft.dropdown.Option(p.id, f"{p.name} ({p.folder})") for p in store.profiles
+                ft.dropdown.Option(p.id, ui_text('option_007', **{'p.name': p.name}, **{'p.folder': p.folder})) for p in store.profiles
             ]
             profile_selector.options.append(ft.dropdown.Option(
                 NEW_PROFILE_SENTINEL,
-                "New Profile",
-                content=ft.Text("New Profile", color=ft.Colors.GREY_500),
+                ui_text('option_008'),
+                content=ft.Text(ui_text('option_008'), color=ft.Colors.GREY_500),
             ))
             profile_selector.value = store.selected_id
             if store.selected_id is not None:
                 load_profile_setup(store.get(store.selected_id))
         except (OSError, ValueError) as ex:
             profile_selector.value = None
-            show_error(f"Could not load profiles: {ex}")
+            show_error(ui_text('error_058', ex=ex))
         update_known_progress()
         reset_manual_index()
         if page.route == "/visualize" and visualizer_refresh["callback"]:
@@ -243,11 +240,11 @@ def create_app(page: ft.Page):
                 ).selected_id
             except (OSError, ValueError) as ex:
                 profile_selector.value = None
-                show_error(f"Could not restore the selected profile: {ex}")
+                show_error(ui_text('error_059', ex=ex))
                 page.update()
                 return
         if work_lock.locked():
-            show_error("Wait for capture or processing to finish before changing profiles.")
+            show_error(ui_text('error_060'))
             page.update()
             return
         if selected == NEW_PROFILE_SENTINEL:
@@ -268,7 +265,7 @@ def create_app(page: ft.Page):
             home_resolved_count.visible = False
             finder_iterator.value = ""
             update_known_progress()
-            show_error(f"Could not select profile: {ex}")
+            show_error(ui_text('error_061', ex=ex))
         reset_manual_index()
         if page.route == "/visualize" and visualizer_refresh["callback"]:
             visualizer_refresh["callback"]()
@@ -287,16 +284,15 @@ def create_app(page: ft.Page):
 
     def on_new_profile(e):
         name = ft.TextField(
-            label="Profile name",
-            helper_text="Choose a unique name for this character. A UUID is assigned automatically.",
-            tooltip="If older named captures exist in this output folder, using the same "
-            "character name moves them into the new profile's folder.",
+            label=ui_text('label_026'),
+            helper_text=ui_text('text_052'),
+            tooltip=ui_text('tooltip_011'),
         )
         error = ft.Text("", color=ft.Colors.RED)
 
         def create_profile(e):
             if work_lock.locked():
-                error.value = "Wait for capture or processing to finish before creating a profile."
+                error.value = ui_text('text_053')
                 page.update()
                 return
             try:
@@ -313,18 +309,18 @@ def create_app(page: ft.Page):
             page.close(dialog)
 
         dialog = ft.AlertDialog(
-            modal=True, title=ft.Text("New Character Profile"),
+            modal=True, title=ft.Text(ui_text('title_003')),
             content=ft.Column([name, error], tight=True),
             actions=[
-                ft.TextButton("Cancel", on_click=lambda e: page.close(dialog)),
-                ft.ElevatedButton("Create profile", on_click=create_profile),
+                ft.TextButton(ui_text('button_014'), on_click=lambda e: page.close(dialog)),
+                ft.ElevatedButton(ui_text('button_015'), on_click=create_profile),
             ],
         )
         page.open(dialog)
 
 
     confirmed_count_input = ft.TextField(
-        label="Global Position (GP)",
+        label=ui_text('label_027'),
         value="0",
         expand=True,
         read_only=True,
@@ -332,34 +328,26 @@ def create_app(page: ft.Page):
         text_align=ft.TextAlign.RIGHT,
         color=ft.Colors.GREY_500,
         border_color=ft.Colors.GREY_500,
-        tooltip="Number of rerolls already completed at your saved in-game position (read-only). "
-        "Set it with Find My Position. "
-        "Auto capture starts at GP + 1 unless a TP is entered. "
-        "Manual Capture uses GP exactly when TP is blank.",
+        tooltip=ui_text('tooltip_012'),
     )
 
     resume_index_input = ft.TextField(
-        label="Temporary Position (TP)",
+        label=ui_text('label_028'),
         value="",
         visible=True,
         keyboard_type=ft.KeyboardType.NUMBER,
         input_filter=ft.InputFilter(
             allow=True, regex_string=r"^\d*$", replacement_string=""
         ),
-        helper_text="Next capture position. If blank: Auto uses GP + 1; Manual uses GP.",
-        tooltip="Temporary Position (TP): the position to record in the next PNG. "
-        "This does not advance or rewind the game. "
-        "After a successful manual capture, or an auto run stopped with Alt+Q or completed "
-        "without returning to title, this becomes the last saved index + 1. "
-        "Cleared when the profile, output folder, weapon, element, or GP changes. "
-        "Check the in-game position before continuing.",
+        helper_text=ui_text('text_054'),
+        tooltip=ui_text('tooltip_013'),
     )
 
     known_details_text = ft.Text("", size=12)
     known_details_section = ft.Card(
         content=ft.Container(
             content=ft.Column([
-                ft.Text("Recorded results", weight=ft.FontWeight.BOLD),
+                ft.Text(ui_text('text_055'), weight=ft.FontWeight.BOLD),
                 known_details_text,
             ], spacing=6),
             padding=12,
@@ -375,8 +363,8 @@ def create_app(page: ft.Page):
         if not profile_selector.value or not weapon or not element:
             known_details_section.visible = False
             return
-        known_details_section.visible = not no_ocr_switch.value
-        label = f"{weapon} / {element}"
+        known_details_section.visible = bool(auto_switch.value)
+        label = ui_text('label_029', weapon=weapon, element=element)
         try:
             root = Path((output_path.value or "").strip() or OUTPUT_DIR)
             folder = ProfileStore(root).get(profile_selector.value).output_dir(root)
@@ -388,7 +376,7 @@ def create_app(page: ft.Page):
             captures = indexed_captures(folder, weapon, element, profile_suffix=folder.name)
             pending = sum(results.result_at(index) is None for index in captures)
         except (OSError, ValueError) as ex:
-            known_details_text.value = f"Could not read {label} results: {ex}"
+            known_details_text.value = ui_text('error_062', label=label, ex=ex)
             known_details_text.color = ft.Colors.RED
             return
         known_indices.extend(indices)
@@ -398,18 +386,15 @@ def create_app(page: ft.Page):
         known_details_text.color = ft.Colors.GREEN
         if highest > resolved or pending:
             known_details_text.value = (
-                f"{len(indices)} results successfully resolved for the selected profile "
-                f"({ahead} ahead | {pending} unprocessed). "
-                "Make sure this is the proper weapon you'd like to re-roll before proceeding."
+                ui_text('text_056', **{'len(indices)': len(indices)}, ahead=ahead, pending=pending)
             )
             known_details_text.color = ft.Colors.AMBER
         elif indices:
             known_details_text.value = (
-                f"{label}: known through position {highest} ({len(indices)} processed "
-                f"results). Nothing is recorded beyond your GP of {resolved}."
+                ui_text('text_057', label=label, highest=highest, **{'len(indices)': len(indices)}, resolved=resolved)
             )
         else:
-            known_details_text.value = f"{label}: no captures or processed results for this combination."
+            known_details_text.value = ui_text('text_058', label=label)
 
     def clear_resume_index(e):
         resume_index_input.value = ""
@@ -422,7 +407,7 @@ def create_app(page: ft.Page):
 
     reload_table_button = ft.IconButton(
         icon=ft.Icons.REFRESH,
-        tooltip="Validate this profile's ledger and weapon result JSON files. No CSV files are created.",
+        tooltip=ui_text('tooltip_014'),
         on_click=lambda e: reload_table_action(e),
     )
 
@@ -430,9 +415,9 @@ def create_app(page: ft.Page):
         try:
             output, _, _, _ = selected_capture_location()
             load_profile_results(output)
-            show_status("The profile's saved results loaded successfully.")
+            show_status(ui_text('status_018'))
         except (OSError, ValueError) as ex:
-            show_error(f"Could not reload the table: {ex}")
+            show_error(ui_text('error_063', ex=ex))
 
     selection_row = ft.Row(
         [weapon_dropdown, element_dropdown],
@@ -445,7 +430,7 @@ def create_app(page: ft.Page):
     )
 
     max_attempts_input = ft.TextField(
-        label="Rerolls to capture",
+        label=ui_text('label_030'),
         value="10",
         expand=True,
         keyboard_type=ft.KeyboardType.NUMBER,
@@ -454,16 +439,11 @@ def create_app(page: ft.Page):
         ),
         text_align=ft.TextAlign.RIGHT,
         border_color=ft.Colors.GREY_500,
-        tooltip="Total rerolls to capture after GP; the run ends at GP + this value. "
-        "When resuming at a later TP, only the "
-        "remaining rerolls up to that final index are captured. Enter 0 to use "
-        "the available materials estimated from the game screen. Larger values "
-        "are capped at that estimate. Saved for this profile when automatic capture starts. "
-        "This does not affect Manual Capture.",
+        tooltip=ui_text('tooltip_015'),
     )
 
     reroll_delay_input = ft.TextField(
-        label="Reroll delay (s)",
+        label=ui_text('label_031'),
         value=f"{DEFAULT_REROLL_DELAY:g}",
         width=150,
         keyboard_type=ft.KeyboardType.NUMBER,
@@ -472,11 +452,7 @@ def create_app(page: ft.Page):
         ),
         text_align=ft.TextAlign.RIGHT,
         border_color=ft.Colors.GREY_500,
-        tooltip="Seconds to wait after each reroll before taking the screenshot, so the skill "
-        f"reveal animation can finish. Allowed range {MIN_REROLL_DELAY:g}-{MAX_REROLL_DELAY:g}. "
-        "Lower values capture faster; if the animation has not finished, the question-mark "
-        "safety check stops the run. Locked while a capture is running. Saved for this profile "
-        "when automatic capture starts; Environment Settings can measure the lowest working delay.",
+        tooltip=ui_text('tooltip_016', MIN_REROLL_DELAY=MIN_REROLL_DELAY, MAX_REROLL_DELAY=MAX_REROLL_DELAY),
     )
 
     def parse_reroll_delay() -> float:
@@ -488,16 +464,14 @@ def create_app(page: ft.Page):
         return validate_reroll_delay(value)
 
     return_title_checkbox = ft.Checkbox(
-        label="Return to title without saving after completion",
+        label=ui_text('label_032'),
         value=True,
         expand=True,
-        tooltip="After normal completion, return to title without saving in-game changes. "
-        "Saved PNGs remain on disk. Skipped after Alt+Q or an error. "
-        "Applies to all automatic captures and is saved separately for this profile.",
+        tooltip=ui_text('tooltip_017'),
     )
 
     run_button = ft.Button(
-        "Capture Rerolls",
+        ui_text('button_016'),
         icon=ft.Icons.PLAY_ARROW,
         style=ft.ButtonStyle(
             color=ft.Colors.ON_PRIMARY,
@@ -508,8 +482,7 @@ def create_app(page: ft.Page):
         height=50,
         expand=True,
         disabled=False,
-        tooltip="Start automatic rerolls and save each skill-area PNG. Use Process Profile Captures "
-        "afterward to update the weapon JSON. Alt+Q finishes any started capture before stopping.",
+        tooltip=ui_text('tooltip_018'),
     )
 
     def show_status(message: str, color=ft.Colors.GREEN):
@@ -540,40 +513,47 @@ def create_app(page: ft.Page):
             return True
 
         except (OSError, ValueError, KeyError) as e:
-            error_msg = f"Failed to save settings: {e}"
+            error_msg = ui_text('error_064', e=e)
             logging.getLogger(__name__).error(error_msg)
             show_error(error_msg)
             return False
 
     def save_output_folder(_):
         if work_lock.locked():
-            show_error("Wait for the current operation to finish before changing the output folder.")
+            show_error(ui_text('error_065'))
             return
         folder = (output_folder_input.value or "").strip()
         if not folder:
-            show_error("Enter or choose an output folder.")
+            show_error(ui_text('error_066'))
             return
         try:
             root = Path(folder)
             if root.exists() and not root.is_dir():
-                raise ValueError("The output path must be a folder, not a file.")
+                raise ValueError(ui_text('error_067'))
             ProfileStore(root)
         except (OSError, ValueError) as ex:
-            show_error(f"Could not use that output folder: {ex}")
+            show_error(ui_text('error_068', ex=ex))
             return
         if save_settings(output_folder=folder):
             output_folder_input.value = folder
             if folder != output_path.value:
                 output_path.value = folder
                 refresh_profiles()
-            show_status("Output folder saved.")
+            show_status(ui_text('status_019'))
 
     work_lock = threading.Lock()
 
     pending_iterator: tuple[int, int] | None = None
     pending_profile: tuple[Path, str | None] | None = None
+    capture_unverified = False
+    capture_failure: str | None = None
+    capture_recovery_index: int | None = None
     return_failure: str | None = None
     auto_capture_state = "idle"
+    capture_step: CaptureStep = "Acquiring"
+    capture_pause_requested = False
+    capture_started_at: datetime | None = None
+    capture_finished_at: datetime | None = None
     return_warning = ft.Text("", color=ft.Colors.WHITE, expand=True)
     return_warning_panel = ft.Container(
         bgcolor=ft.Colors.RED_900,
@@ -584,45 +564,81 @@ def create_app(page: ft.Page):
     def update_return_warning():
         ahead = pending_iterator is not None and pending_iterator[1] > pending_iterator[0]
         running = auto_capture_state == "running"
-        return_warning_panel.visible = running or ahead or return_failure is not None
-        lines = []
+        completed = (
+            capture_finished_at is not None and not running and not ahead
+            and not capture_unverified and capture_failure is None and return_failure is None
+        )
+        return_warning_panel.visible = (
+            running or ahead or capture_unverified or return_failure is not None
+            or capture_started_at is not None
+        )
+        if return_failure is not None or capture_failure is not None or capture_step == "Errored":
+            status = "Errored"
+        elif running:
+            status = capture_step
+        elif auto_capture_state == "returning":
+            status = "Returning"
+        elif auto_capture_state == "paused":
+            status = "Paused"
+        elif completed:
+            status = "Completed"
+        elif ahead:
+            status = "Unsaved"
+        else:
+            status = "Idle"
+        pausing = ui_text('text_059') if running and capture_pause_requested and status != "Errored" else ""
+        status_keys = {"Acquiring": "status_015", "Validating": "status_016", "Returning": "status_017"}
+        display_status = ui_text(status_keys[status]) if status in status_keys else status
+        resolved = int(confirmed_count_input.value or "0") 
+        resolved, temporary = pending_iterator if pending_iterator is not None else (resolved, resolved)
+        lines = [ui_text('text_060', temporary=temporary, **{'temporary - resolved': temporary - resolved}, status=display_status, pausing=pausing)]
         if return_failure is not None:
-            lines.append(f"Could not return to title without saving after the last run: {return_failure}")
+            if capture_unverified:
+                lines.append(ui_text('text_061', return_failure=return_failure))
+            else:
+                lines.append(ui_text('error_069', return_failure=return_failure))
+        elif capture_failure is not None:
+            lines.append(ui_text('text_062', capture_failure=capture_failure))
         elif running:
             stop_shortcut = STOP_KEY.upper().replace("+", " + ").replace("ALT", "Alt")
             lines.append(
-                "Capture in progress. Please don't use the keyboard, mouse, or controller while capture is running. "
-                f"Press {stop_shortcut} at any time to pause after the current capture, "
-                "then click Resume Capture when you're ready."
+                ui_text('text_063', stop_shortcut=stop_shortcut)
             )
-        elif ahead and auto_capture_state == "paused":
-            lines.append("Automatic capture paused.")
-        if ahead and pending_iterator is not None:
-            resolved, temporary = pending_iterator
-            lines.append(f"TP: {temporary} (+{temporary - resolved})")
+        elif completed:
+            lines.append(ui_text('text_064'))
+        if capture_started_at is not None:
+            lines.append(ui_text('text_065', capture_started_at=capture_started_at))
+        if capture_finished_at is not None:
+            lines.append(ui_text('text_066', capture_finished_at=capture_finished_at))
+        if capture_unverified and not running:
+            lines.append(
+                ui_text('text_067')
+            )
         if return_warning_panel.visible:
-            if auto_capture_state == "paused" and return_failure is None:
+            if completed:
+                lines.append(ui_text('warning_003'))
+            elif auto_capture_state == "paused" and return_failure is None:
                 lines.append(
-                    "Resume automatic capture, or return to title without saving and reload your character."
+                    ui_text('text_068')
                 )
             elif auto_capture_state != "running" or return_failure is not None:
                 lines.append(
-                    "Return to title without saving and reload your character before resetting to GP."
+                    ui_text('text_069')
                 )
         return_warning.value = "\n".join(lines)
 
     def iterator_profile() -> tuple[Path, str | None]:
         return Path((output_path.value or "").strip() or OUTPUT_DIR).resolve(), profile_selector.value
 
-    def track_reroll(resolved: int, minimum_before: int | None = None):
+    def track_reroll(resolved: int, position_before: int | None = None):
         nonlocal pending_iterator, pending_profile
         scope = iterator_profile()
         if pending_profile != scope:
             pending_iterator = None
             pending_profile = scope
         base, temporary = pending_iterator if pending_iterator is not None else (resolved, resolved)
-        if minimum_before is not None:
-            temporary = max(temporary, minimum_before)
+        if position_before is not None:
+            base, temporary = resolved, position_before
         pending_iterator = (base, temporary + 1)
         update_return_warning()
         page.update()
@@ -632,13 +648,23 @@ def create_app(page: ft.Page):
         return_failure = str(error)
         update_return_warning()
 
-    def clear_temporary_iterator(*, clear_resume: bool = True):
-        nonlocal pending_iterator, pending_profile, return_failure, auto_capture_state
+    def clear_temporary_iterator(*, clear_resume: bool = True, clear_capture_timing: bool = True):
+        nonlocal pending_iterator, pending_profile, return_failure, auto_capture_state, capture_unverified
+        nonlocal capture_started_at, capture_finished_at
+        nonlocal capture_step, capture_pause_requested, capture_failure, capture_recovery_index
         pending_iterator = None
         pending_profile = None
         return_failure = None
-        if auto_capture_state == "paused":
-            run_button.text = "Capture Rerolls"
+        capture_unverified = False
+        capture_failure = None
+        capture_recovery_index = None
+        capture_step = "Acquiring"
+        capture_pause_requested = False
+        if clear_capture_timing:
+            capture_started_at = None
+            capture_finished_at = None
+        if auto_capture_state in ("paused", "returning"):
+            run_button.text = ui_text('button_016')
         auto_capture_state = "idle"
         if clear_resume:
             resume_index_input.value = ""
@@ -660,7 +686,7 @@ def create_app(page: ft.Page):
         return_warning, ft.IconButton(
             ft.Icons.RESTART_ALT,
             icon_color=ft.Colors.WHITE,
-            tooltip="Reset TP to GP after reloading",
+            tooltip=ui_text('tooltip_019'),
             on_click=reset_return_warning,
         ),
     ])
@@ -668,7 +694,7 @@ def create_app(page: ft.Page):
     def selected_profile_output() -> Path:
         output = (output_path.value or "").strip()
         if not output:
-            raise ValueError("Select an output folder and profile.")
+            raise ValueError(ui_text('error_070'))
         profile = ProfileStore(Path(output)).get(profile_selector.value)
         migrate_profile(Path(output), profile)
         return profile.output_dir(Path(output))
@@ -677,13 +703,15 @@ def create_app(page: ft.Page):
         output = (output_path.value or "").strip()
         weapon, element = weapon_dropdown.value, element_dropdown.value
         if not output or not weapon or not element:
-            raise ValueError("Select an output folder, weapon type, and element.")
+            raise ValueError(ui_text('error_071'))
         profile = ProfileStore(Path(output)).get(profile_selector.value)
         migrate_profile(Path(output), profile)
         return profile.output_dir(Path(output)), weapon, element, None
 
-    def on_run_click(e, confirmed_known_ahead=False):
-        nonlocal auto_capture_state
+    def on_run_click(e, confirmed_known_ahead=False, confirmed_recovery=False):
+        nonlocal auto_capture_state, capture_started_at, capture_finished_at
+        nonlocal capture_step, capture_pause_requested, capture_failure, capture_unverified
+        nonlocal capture_recovery_index
         if return_failure is not None:
             return
         try:
@@ -699,18 +727,47 @@ def create_app(page: ft.Page):
             if (resume_index_input.value or "").strip():
                 starting_index = int(resume_index_input.value)
                 if starting_index < 1:
-                    raise ValueError("Capture TP must be at least 1.")
+                    raise ValueError(ui_text('error_072'))
             if max_attempts > 0 and starting_index != confirmed_count + 1:
                 final_index = confirmed_count + max_attempts
                 max_attempts = final_index - starting_index + 1
                 if max_attempts < 1:
                     raise ValueError(
-                        f"This run already reached its final index {final_index} "
-                        f"(GP {confirmed_count} + Rerolls to capture "
-                        f"{capture_settings.max_attempts}). Increase Rerolls to capture to continue."
+                        ui_text('error_073', final_index=final_index, confirmed_count=confirmed_count, **{'capture_settings.max_attempts': capture_settings.max_attempts})
                     )
         except (OSError, ValueError) as ex:
             show_error(str(ex))
+            return
+
+        if capture_recovery_index is not None and starting_index != capture_recovery_index:
+            show_error(
+                ui_text('error_074', capture_recovery_index=capture_recovery_index)
+            )
+            return
+
+        if (capture_unverified or capture_failure is not None) and not confirmed_recovery:
+            def answer_recovery(retry):
+                page.close(dialog)
+                if retry:
+                    on_run_click(
+                        e, confirmed_known_ahead=confirmed_known_ahead, confirmed_recovery=True,
+                    )
+
+            dialog = ft.AlertDialog(
+                modal=True,
+                title=ft.Text(ui_text('title_004')),
+                content=ft.Text(
+                    ui_text('warning_004', starting_index=starting_index)
+                ),
+                actions=[
+                    ft.TextButton(ui_text('button_014'), on_click=lambda _: answer_recovery(False)),
+                    ft.ElevatedButton(
+                        ui_text('button_017'), on_click=lambda _: answer_recovery(True),
+                    ),
+                ],
+            )
+            page.open(dialog)
+            page.update()
             return
 
         update_known_progress()
@@ -719,19 +776,19 @@ def create_app(page: ft.Page):
             def answer(start):
                 page.close(dialog)
                 if start:
-                    on_run_click(e, confirmed_known_ahead=True)
+                    on_run_click(
+                        e, confirmed_known_ahead=True, confirmed_recovery=confirmed_recovery,
+                    )
 
             dialog = ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Results already recorded"),
+                title=ft.Text(ui_text('title_005')),
                 content=ft.Text(
-                    f"{already_known} processed results are already recorded at or after "
-                    f"index {starting_index}. Check that {weapon} / {element} is correct. "
-                    "You can still reroll to verify previous results."
+                    ui_text('text_070', already_known=already_known, starting_index=starting_index, weapon=weapon, element=element)
                 ),
                 actions=[
-                    ft.TextButton("Cancel", on_click=lambda _: answer(False)),
-                    ft.ElevatedButton("Start capture anyway", on_click=lambda _: answer(True)),
+                    ft.TextButton(ui_text('button_014'), on_click=lambda _: answer(False)),
+                    ft.ElevatedButton(ui_text('button_018'), on_click=lambda _: answer(True)),
                 ],
             )
             page.open(dialog)
@@ -747,12 +804,21 @@ def create_app(page: ft.Page):
             ProfileStore(root).save_capture_settings(profile_selector.value, capture_settings)
         except (OSError, ValueError) as ex:
             work_lock.release()
-            show_error(f"Could not save profile capture settings: {ex}")
+            show_error(ui_text('error_075', ex=ex))
             return
 
+        if auto_capture_state != "paused" or capture_started_at is None:
+            capture_started_at = datetime.now()
+        capture_finished_at = None
+        capture_failure = None
+        capture_recovery_index = None
+        if confirmed_recovery:
+            capture_unverified = False
+        capture_step = "Acquiring"
+        capture_pause_requested = False
         auto_capture_state = "running"
         update_return_warning()
-        run_button.text = f"Stop capture: {STOP_KEY.title()}"
+        run_button.text = ui_text('button_019', **{'STOP_KEY.title()': STOP_KEY.title()})
         run_button.icon = ft.Icons.STOP
         return_title_button.disabled = True
         run_button.style.bgcolor = ft.Colors.GREY_700
@@ -770,26 +836,40 @@ def create_app(page: ft.Page):
         alt_q_pressed = threading.Event()
 
         def notify_stop_requested():
+            nonlocal capture_pause_requested
             alt_q_pressed.set()
-            run_button.text = "Stopping after current capture..."
+            capture_pause_requested = True
+            update_return_warning()
+            run_button.text = ui_text('button_020')
             run_button.icon = ft.Icons.HOURGLASS_TOP
             show_status(
-                f"{STOP_KEY.title()} pressed. Capture will stop once the current roll "
-                "has been captured.",
+                ui_text('status_020', **{'STOP_KEY.title()': STOP_KEY.title()}),
                 ft.Colors.AMBER,
             )
             page.update()
 
         # Run in a separate thread (prevents GUI freezing)
         def run_game():
-            nonlocal auto_capture_state
+            nonlocal auto_capture_state, capture_finished_at, capture_step, capture_failure
+            nonlocal capture_recovery_index
             game = None
-            rerolls_tracked = 0
 
             def track_capture_reroll():
-                nonlocal rerolls_tracked
-                track_reroll(confirmed_count, starting_index - 1 + rerolls_tracked)
-                rerolls_tracked += 1
+                nonlocal capture_unverified
+                capture_unverified = True
+
+            def track_capture_saved(index: int):
+                nonlocal capture_unverified
+                capture_unverified = False
+                track_reroll(confirmed_count, index - 1)
+
+            def show_capture_step(step: CaptureStep):
+                nonlocal capture_step
+                if step == capture_step:
+                    return
+                capture_step = step
+                update_return_warning()
+                page.update()
 
             try:
                 timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -812,29 +892,40 @@ def create_app(page: ft.Page):
                     profile_suffix=output.name,
                     on_stop_requested=notify_stop_requested,
                     on_reroll_started=track_capture_reroll,
+                    on_capture_saved=track_capture_saved,
+                    on_capture_step=show_capture_step,
                     reroll_delay=reroll_delay,
                 )
                 game.run()
 
                 if return_to_title and not game.stop_requested:
-                    clear_temporary_iterator(clear_resume=False)
-                show_status(f"Saved {game.captures_saved} capture(s). Use Process Profile Captures to run OCR.")
+                    capture_finished_at = datetime.now()
+                    clear_temporary_iterator(clear_resume=False, clear_capture_timing=False)
+                show_status(ui_text('status_021', **{'game.captures_saved': game.captures_saved}))
                 logger.info("Tool finished.")
 
             except ReturnToTitleError as ex:
                 logger.exception("Automatic return to title failed")
                 show_return_warning(ex)
             except Exception as ex:
+                capture_step = "Errored"
+                capture_failure = str(ex)
+                save_error_screenshot("capture")
                 logger = logging.getLogger(__name__)
                 logger.critical(f"Unhandled exception: {ex}", exc_info=True)
-                show_error(f"An error has occurred: {ex}")
+                show_error(ui_text('error_076', ex=ex))
             finally:
-                auto_capture_state = "paused" if alt_q_pressed.is_set() else "idle"
+                if capture_failure is not None or capture_unverified:
+                    capture_recovery_index = starting_index + (game.captures_saved if game is not None else 0)
+                auto_capture_state = (
+                    "paused" if alt_q_pressed.is_set() or capture_failure is not None or capture_unverified
+                    else "idle"
+                )
                 update_return_warning()
                 if (
                     game is not None
                     and starting_index is not None
-                    and game.captures_saved > 0
+                    and (game.captures_saved > 0 or capture_unverified)
                     and (game.stop_requested or not return_to_title)
                     and (
                         output,
@@ -843,12 +934,14 @@ def create_app(page: ft.Page):
                     ) == (output, weapon, element, character)
                 ):
                     resume_index_input.value = str(starting_index + game.captures_saved)
-                run_button.text = "resume capture" if auto_capture_state == "paused" else "Capture Rerolls"
+                if capture_recovery_index is not None:
+                    resume_index_input.value = str(capture_recovery_index)
+                run_button.text = ui_text('button_021') if auto_capture_state == "paused" else ui_text('button_016')
                 run_button.icon = ft.Icons.PLAY_ARROW
                 run_button.style.bgcolor = ft.Colors.PRIMARY
                 run_button.disabled = return_failure is not None
-                return_title_button.disabled = return_failure is not None or not alt_q_pressed.is_set()
-                manual_capture_button.disabled = return_failure is not None
+                return_title_button.disabled = return_failure is not None or auto_capture_state != "paused"
+                manual_capture_button.disabled = return_failure is not None or capture_unverified
                 open_processing_button.disabled = False
                 resume_index_input.disabled = False
                 reroll_delay_input.disabled = False
@@ -864,10 +957,11 @@ def create_app(page: ft.Page):
     run_button.on_click = on_run_click
 
     def on_return_title_click(e):
+        nonlocal auto_capture_state
         if return_title_button.disabled or return_failure is not None:
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current capture or processing operation to finish.")
+            show_error(ui_text('error_077'))
             return
         locked_controls = [
             run_button, manual_capture_button, return_title_button, open_processing_button,
@@ -875,7 +969,9 @@ def create_app(page: ft.Page):
         ]
         for control in locked_controls:
             control.disabled = True
-        return_title_button.text = "Returning to title..."
+        return_title_button.text = ui_text('button_022')
+        auto_capture_state = "returning"
+        update_return_warning()
         page.update()
 
         def return_to_title():
@@ -884,12 +980,14 @@ def create_app(page: ft.Page):
                 inputs.focus_window(required=True)
                 inputs.return_to_title()
                 clear_temporary_iterator()
-                show_status("Returned to title without saving. Reload your save before capturing again.")
+                show_status(ui_text('warning_005'))
             except Exception as ex:
+                if not isinstance(ex, ReturnToTitleError):
+                    save_error_screenshot("manual_return_to_title")
                 logging.getLogger(__name__).exception("Return to title failed")
                 show_return_warning(ex)
             finally:
-                return_title_button.text = "Return to Title (no save)"
+                return_title_button.text = ui_text('button_023')
                 for control in locked_controls:
                     control.disabled = False
                 return_title_button.disabled = True
@@ -901,11 +999,9 @@ def create_app(page: ft.Page):
         threading.Thread(target=return_to_title, daemon=True).start()
 
     return_title_button = ft.ElevatedButton(
-        "Return to Title (no save)", icon=ft.Icons.LOGOUT, on_click=on_return_title_click,
+        ui_text('button_023'), icon=ft.Icons.LOGOUT, on_click=on_return_title_click,
         disabled=True, expand=True,
-        tooltip=f"Available after an auto capture is stopped with {STOP_KEY.title()}. Focuses "
-        "Monster Hunter Wilds and plays the same return-to-title macro a completed run uses, so "
-        "you exit without saving. Start from the reroll menu where the run stopped.",
+        tooltip=ui_text('tooltip_020', **{'STOP_KEY.title()': STOP_KEY.title()}),
     )
 
     def on_manual_capture_click(e):
@@ -916,7 +1012,7 @@ def create_app(page: ft.Page):
             index_text = (resume_index_input.value or "").strip()
             index = int(index_text if index_text else (confirmed_count_input.value or "0"))
             if index < 1:
-                raise ValueError("Manual capture index must be at least 1.")
+                raise ValueError(ui_text('error_078'))
             prefix = profile_capture_prefix(output.name, weapon, element)
         except (OSError, ValueError) as ex:
             show_error(str(ex))
@@ -933,7 +1029,7 @@ def create_app(page: ft.Page):
         for control in locked_controls:
             control.disabled = True
         return_title_button.disabled = True
-        manual_capture_button.text = "Capturing..."
+        manual_capture_button.text = ui_text('button_024')
         page.update()
 
         def capture_current_result():
@@ -941,17 +1037,18 @@ def create_app(page: ft.Page):
                 InputManager().focus_window(required=True)
                 image = ScreenReader().get_skill_area_image()
                 if image.size <= 3:
-                    raise ValueError("Skill-area screenshot is empty. Check capture coordinates.")
+                    raise ValueError(ui_text('error_079'))
                 folder = capture_folder(output, weapon, element)
                 folder.mkdir(parents=True, exist_ok=True)
                 path = save_capture(folder, index, image, filename_prefix=prefix)
                 resume_index_input.value = str(index + 1)
-                show_status(f"Saved {path.name}. Next capture index: {index + 1}.")
+                show_status(ui_text('status_022', **{'path.name': path.name}, **{'index + 1': index + 1}))
             except Exception as ex:
+                save_error_screenshot("manual_capture")
                 logging.getLogger(__name__).exception("Manual capture failed")
-                show_error(f"Manual capture failed: {ex}")
+                show_error(ui_text('error_080', ex=ex))
             finally:
-                manual_capture_button.text = "Manual Capture"
+                manual_capture_button.text = ui_text('button_025')
                 for control in locked_controls:
                     control.disabled = False
                 return_title_button.disabled = return_title_was_disabled
@@ -961,11 +1058,8 @@ def create_app(page: ft.Page):
         threading.Thread(target=capture_current_result, daemon=True).start()
 
     manual_capture_button = ft.ElevatedButton(
-        "Manual Capture", icon=ft.Icons.CAMERA_ALT, on_click=on_manual_capture_click,
-        tooltip="Save the displayed skill area without rerolling. Uses TP, "
-        "or GP exactly when blank (minimum 1), then advances the capture TP. "
-        "Overwrites the same filename. Ensure skills are fully revealed; no OCR check is performed. "
-        "Return to the reroll menu manually before auto capture.",
+        ui_text('button_025'), icon=ft.Icons.CAMERA_ALT, on_click=on_manual_capture_click,
+        tooltip=ui_text('tooltip_021'),
         expand=True,
     )
 
@@ -979,18 +1073,18 @@ def create_app(page: ft.Page):
             text = texts[index] if index < len(texts) else ""
             match, score = closest_skill(text, skills)
             similarity_labels.append(
-                f"{label}: {score:.2%} ({match})" if match is not None
-                else f"{label}: N/A"
+                ui_text('text_071', label=label, score=score, match=match) if match is not None
+                else ui_text('text_072', label=label)
             )
         primary = ft.Dropdown(
-            label="Primary Skill",
-            tooltip="Choose the primary (top / series) skill shown in this screenshot.",
+            label=ui_text('label_033'),
+            tooltip=ui_text('tooltip_022'),
             options=[ft.dropdown.Option(skill) for skill in SERIES_SKILLS],
             value=suggest_skill(texts[0], SERIES_SKILLS) if texts else None,
         )
         secondary = ft.Dropdown(
-            label="Secondary Skill",
-            tooltip="Choose the secondary (bottom / group) skill shown in this screenshot.",
+            label=ui_text('label_034'),
+            tooltip=ui_text('tooltip_023'),
             options=[ft.dropdown.Option(skill) for skill in GROUP_SKILLS],
             value=suggest_skill(texts[1], GROUP_SKILLS) if len(texts) > 1 else None,
         )
@@ -1002,7 +1096,7 @@ def create_app(page: ft.Page):
 
         def confirm(e):
             if primary.value not in SERIES_SKILLS or secondary.value not in GROUP_SKILLS:
-                validation.value = "Select both skills before confirming."
+                validation.value = ui_text('text_073')
                 page.update()
                 return
             selection.append((primary.value, secondary.value))
@@ -1010,7 +1104,7 @@ def create_app(page: ft.Page):
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text(f"Confirm OCR: {path.name}"),
+            title=ft.Text(ui_text('title_006', **{'path.name': path.name})),
             content=ft.Container(
                 width=560,
                 content=ft.Column(
@@ -1020,17 +1114,14 @@ def create_app(page: ft.Page):
                             width=540,
                             fit=ft.ImageFit.CONTAIN,
                         ),
-                        ft.Text(f"OCR read: {texts!r}", selectable=True),
+                        ft.Text(ui_text('text_075', texts=texts), selectable=True),
                         ft.Text(
-                            "OCR Likeness %:\n    " + "\n    ".join(similarity_labels),
+                            ui_text('text_076') + "\n    ".join(similarity_labels),
                             selectable=True,
-                            tooltip="Text similarity to the closest valid skill, not OCR confidence. "
-                            "Scores describe the original OCR read and do not change with your selections.",
+                            tooltip=ui_text('tooltip_024'),
                         ),
                         ft.Text(
-                            "Closest matches at 75% similarity or higher are preselected as suggestions. "
-                            "Check the screenshot and verify both skills before confirming. Confirm saves your "
-                            "correction for this image; Skip leaves its saved result unchanged.",
+                            ui_text('text_077'),
                             size=12,
                         ),
                         primary,
@@ -1042,8 +1133,8 @@ def create_app(page: ft.Page):
                 ),
             ),
             actions=[
-                ft.TextButton("Skip image", on_click=finish),
-                ft.ElevatedButton("Confirm skills", on_click=confirm),
+                ft.TextButton(ui_text('button_026'), on_click=finish),
+                ft.ElevatedButton(ui_text('button_027'), on_click=confirm),
             ],
             on_dismiss=lambda e: finished.set(),
         )
@@ -1057,10 +1148,9 @@ def create_app(page: ft.Page):
 
         def describe(picture: SkillPicture) -> str:
             if picture.score is None:
-                return "Match: not scored"
+                return ui_text('text_078')
             return (
-                f"Match: {picture.score:.1%} "
-                f"(Primary {picture.primary_score:.1%}, Secondary {picture.secondary_score:.1%})"
+                ui_text('text_079', **{'picture.score': picture.score}, **{'picture.primary_score': picture.primary_score}, **{'picture.secondary_score': picture.secondary_score})
             )
 
         def column(heading: str, picture: SkillPicture) -> ft.Column:
@@ -1072,7 +1162,7 @@ def create_app(page: ft.Page):
                         width=420, fit=ft.ImageFit.CONTAIN,
                     ),
                     ft.Text(describe(picture), size=12),
-                    ft.Text(f"{picture.source.upper()} · {picture.origin}", size=12, color=ft.Colors.GREY_400),
+                    ft.Text(ui_text('text_080', **{'picture.source.upper()': picture.source.upper()}, **{'picture.origin': picture.origin}), size=12, color=ft.Colors.GREY_400),
                 ],
                 tight=True,
                 width=430,
@@ -1085,15 +1175,14 @@ def create_app(page: ft.Page):
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text(f"Update skill picture: {current.primary} + {current.secondary}?"),
+            title=ft.Text(ui_text('title_007', **{'current.primary': current.primary}, **{'current.secondary': current.secondary})),
             content=ft.Column(
                 [
                     ft.Text(
-                        "A new screenshot of this skill pair read with a higher OCR match than the "
-                        "Skill Picture Library reference. Choose which picture to keep as the reference."
+                        ui_text('text_081')
                     ),
                     ft.Row(
-                        [column("Current reference", current), column("New screenshot", candidate)],
+                        [column(ui_text('text_082'), current), column(ui_text('text_083'), candidate)],
                         spacing=20,
                         vertical_alignment=ft.CrossAxisAlignment.START,
                     ),
@@ -1102,8 +1191,8 @@ def create_app(page: ft.Page):
                 width=880,
             ),
             actions=[
-                ft.TextButton("Keep current", on_click=lambda _: finish(False)),
-                ft.ElevatedButton("Use new screenshot", on_click=lambda _: finish(True)),
+                ft.TextButton(ui_text('button_028'), on_click=lambda _: finish(False)),
+                ft.ElevatedButton(ui_text('button_029'), on_click=lambda _: finish(True)),
             ],
             on_dismiss=lambda _: finished.set(),
         )
@@ -1114,30 +1203,30 @@ def create_app(page: ft.Page):
     def offer_capture_cleanup(output: Path):
         plan = plan_capture_cleanup(output)
         if not plan.eligible and not plan.kept:
-            show_status(f"No PNGs found for profile {output.name}.", ft.Colors.AMBER)
+            show_status(ui_text('status_023', **{'output.name': output.name}), ft.Colors.AMBER)
             return
         finished = threading.Event()
         remove = []
         captures: list = []
         verification = ft.Text(
-            "Not verified yet. Verify processed PNGs before deleting.",
+            ui_text('text_084'),
             color=ft.Colors.AMBER,
         )
-        delete_button = ft.ElevatedButton("Delete PNGs", disabled=True)
+        delete_button = ft.ElevatedButton(ui_text('button_030'), disabled=True)
 
         def summary(current) -> str:
             counts: dict[tuple[str, str], int] = {}
             for capture in current.eligible:
                 counts[(capture.weapon, capture.element)] = counts.get((capture.weapon, capture.element), 0) + 1
-            lines = [f"  {weapon} / {element}: {count}" for (weapon, element), count in sorted(counts.items())]
+            lines = [ui_text('text_085', weapon=weapon, element=element, count=count) for (weapon, element), count in sorted(counts.items())]
             if current.kept:
-                lines.append(f"{len(current.kept)} PNG(s) will be kept:")
+                lines.append(ui_text('text_086', **{'len(current.kept)': len(current.kept)}))
                 lines.extend(
-                    f"  {path.parent.parent.name} / {path.parent.name} / {path.name} — {reason}"
+                    ui_text('text_087', **{'path.parent.parent.name': path.parent.parent.name}, **{'path.parent.name': path.parent.name}, **{'path.name': path.name}, reason=reason)
                     for path, reason in current.kept[:8]
                 )
                 if len(current.kept) > 8:
-                    lines.append(f"  …and {len(current.kept) - 8} more")
+                    lines.append(ui_text('text_088', **{'len(current.kept) - 8': len(current.kept) - 8}))
             return "\n".join(lines)
 
         def verify(e):
@@ -1146,17 +1235,16 @@ def create_app(page: ft.Page):
             try:
                 current = plan_capture_cleanup(output)
                 if not current.eligible:
-                    raise ValueError("No processed PNGs are ready to delete.")
+                    raise ValueError(ui_text('error_081'))
                 captures.extend(current.eligible)
                 verification.value = (
-                    f"Verified: {len(captures)} PNG(s) match saved results and have a Skill Picture "
-                    f"Library picture for their skill pair.\n{summary(current)}"
+                    ui_text('text_089', **{'len(captures)': len(captures)}, **{'summary(current)': summary(current)})
                 )
                 verification.color = ft.Colors.GREEN
                 delete_button.disabled = False
             except (OSError, ValueError) as ex:
                 logging.getLogger(__name__).exception("PNG cleanup verification failed")
-                verification.value = f"Verification failed: {ex}"
+                verification.value = ui_text('error_082', ex=ex)
                 verification.color = ft.Colors.RED
             page.update()
 
@@ -1170,23 +1258,18 @@ def create_app(page: ft.Page):
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Clean up processed PNGs?"),
+            title=ft.Text(ui_text('title_008')),
             content=ft.Column(
                 [
                     ft.Text(
-                        f"WARNING: This will permanently delete ALL {len(plan.eligible)} processed .png files "
-                        f"for profile {output.name}, across every weapon and element:\n{summary(plan)}\n"
-                        "Other profiles will not be changed. Results are kept. Previews will show the exact PNG "
-                        "from an older image archive when one exists, otherwise the Skill Picture Library "
-                        "reference for that skill pair (the same skills, not the original pixels). "
-                        "Would you like to proceed?"
+                        ui_text('warning_006', **{'len(plan.eligible)': len(plan.eligible)}, **{'output.name': output.name}, **{'summary(plan)': summary(plan)})
                     ),
                     verification,
                 ], tight=True, width=620, scroll=ft.ScrollMode.AUTO,
             ),
             actions=[
-                ft.TextButton("Cancel", on_click=lambda _: finish()),
-                ft.TextButton("Verify PNG backups", on_click=verify),
+                ft.TextButton(ui_text('button_014'), on_click=lambda _: finish()),
+                ft.TextButton(ui_text('button_031'), on_click=verify),
                 delete_button,
             ],
             on_dismiss=lambda _: finished.set(),
@@ -1199,11 +1282,10 @@ def create_app(page: ft.Page):
             deleted = cleanup_archived_captures([c for c in captures if c in still_eligible])
             kept = len(plan_capture_cleanup(output).kept)
             show_status(
-                f"Removed {deleted} processed PNG(s); kept {kept} unprocessed or changed PNG(s). "
-                "Results and the Skill Picture Library were kept."
+                ui_text('status_024', deleted=deleted, kept=kept)
             )
         else:
-            show_status("PNG files kept. You can use Clean up processed PNGs later.")
+            show_status(ui_text('status_025'))
     def on_cleanup_click(e):
         try:
             output = selected_profile_output()
@@ -1211,7 +1293,7 @@ def create_app(page: ft.Page):
             show_error(str(ex))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_083'))
             return
         locked = [
             profile_selector, output_path, folder_picker_button,
@@ -1228,7 +1310,7 @@ def create_app(page: ft.Page):
                 offer_capture_cleanup(output)
             except (OSError, ValueError, RuntimeError) as ex:
                 logging.getLogger(__name__).exception("Could not clean up captures")
-                show_error(f"Could not clean up captures: {ex}")
+                show_error(ui_text('error_084', ex=ex))
             finally:
                 for control in locked:
                     control.disabled = False
@@ -1238,28 +1320,26 @@ def create_app(page: ft.Page):
         threading.Thread(target=run_cleanup, daemon=True).start()
 
     profile_cleanup_button = ft.TextButton(
-        "Clean up processed PNGs", on_click=on_cleanup_click,
-        tooltip="Delete every processed, unchanged PNG in this profile (all weapons and elements). "
-        "Unprocessed PNGs are kept.",
+        ui_text('button_032'), on_click=on_cleanup_click,
+        tooltip=ui_text('tooltip_025'),
     )
 
     open_processing_button = ft.ElevatedButton(
-        "Process Captured Images", icon=ft.Icons.IMAGE_SEARCH,
+        ui_text('button_033'), icon=ft.Icons.IMAGE_SEARCH,
         on_click=lambda _: page.go("/process"),
-        tooltip="Open the suite's Process Profile Captures tool to read saved PNGs with OCR, "
-        "review uncertain reads, and clean up processed PNGs.",
+        tooltip=ui_text('tooltip_026'),
         expand=True,
     )
 
     manual_index = 1
-    no_ocr_switch = ft.Switch(label="No OCR", value=False)
+    auto_switch = ft.Switch(label=ui_text('label_035'), value=True)
     manual_index_label = ft.Text(weight=ft.FontWeight.BOLD)
     manual_entry_status = ft.Text(size=12)
     manual_primary = ft.Dropdown(
-        label="Primary skill", options=[ft.dropdown.Option(skill) for skill in SERIES_SKILLS], expand=True,
+        label=ui_text('label_036'), options=[ft.dropdown.Option(skill) for skill in SERIES_SKILLS], expand=True,
     )
     manual_secondary = ft.Dropdown(
-        label="Secondary skill", options=[ft.dropdown.Option(skill) for skill in GROUP_SKILLS], expand=True,
+        label=ui_text('label_037'), options=[ft.dropdown.Option(skill) for skill in GROUP_SKILLS], expand=True,
     )
 
     def manual_results() -> WeaponResults:
@@ -1267,32 +1347,32 @@ def create_app(page: ft.Page):
         return WeaponResults(output, output.name, weapon, element)
 
     def load_manual_index():
-        manual_index_label.value = f"Result index: {manual_index}"
+        manual_index_label.value = ui_text('label_038', manual_index=manual_index)
         previous_index_button.disabled = manual_index == 1
         manual_primary.value = manual_secondary.value = None
         save_manual_button.disabled = True
-        save_manual_button.text = "Save result"
+        save_manual_button.text = ui_text('button_034')
         manual_entry_status.color = None
         if not profile_selector.value:
-            manual_entry_status.value = "Select or create a character profile to enter results."
+            manual_entry_status.value = ui_text('status_026')
             return
         try:
             existing = manual_results().result_at(manual_index)
         except (OSError, ValueError) as ex:
-            manual_entry_status.value = f"Could not read results: {ex}"
+            manual_entry_status.value = ui_text('error_085', ex=ex)
             manual_entry_status.color = ft.Colors.RED
             return
         save_manual_button.disabled = False
         if existing is None:
-            manual_entry_status.value = "No saved result at this index."
+            manual_entry_status.value = ui_text('status_027')
         else:
             manual_primary.value, manual_secondary.value = existing["primary"], existing["secondary"]
-            save_manual_button.text = "Update saved result"
-            manual_entry_status.value = "Saved result. Change the skills only if you want to correct it."
+            save_manual_button.text = ui_text('button_035')
+            manual_entry_status.value = ui_text('status_028')
 
     def reset_manual_index():
         nonlocal manual_index
-        if not no_ocr_switch.value:
+        if auto_switch.value:
             return
         if pending_iterator is not None and pending_profile == iterator_profile():
             manual_index = max(1, pending_iterator[1])
@@ -1302,7 +1382,7 @@ def create_app(page: ft.Page):
 
     def move_manual_index(step: int):
         nonlocal manual_index
-        if not no_ocr_switch.value or work_lock.locked():
+        if auto_switch.value or work_lock.locked():
             return
         manual_index = max(1, manual_index + step)
         load_manual_index()
@@ -1310,37 +1390,48 @@ def create_app(page: ft.Page):
 
     def save_manual_result(_):
         primary, secondary = manual_primary.value, manual_secondary.value
-        if not no_ocr_switch.value or save_manual_button.disabled:
+        if auto_switch.value or save_manual_button.disabled:
             return
         if primary is None or secondary is None or primary not in SERIES_SKILLS or secondary not in GROUP_SKILLS:
-            show_error("Select both a primary and a secondary skill.")
+            show_error(ui_text('error_086'))
             return
         if not work_lock.acquire(blocking=False):
             show_error("Wait for the current capture or processing operation to finish.")
             return
         try:
             results = manual_results()
+            tracked_position = (
+                pending_iterator[1]
+                if pending_iterator is not None and pending_profile == iterator_profile()
+                else manual_index
+            )
+            saved_position = max(manual_index, tracked_position)
+            next_index = max(
+                saved_position + 1, int(resume_index_input.value or "0"),
+            )
             results.set_manual_result(manual_index, primary, secondary)
             results.save()
+            resume_index_input.value = str(next_index)
+            track_reroll(int(confirmed_count_input.value or "0"), saved_position - 1)
             update_known_progress()
-            save_manual_button.text = "Update saved result"
-            manual_entry_status.value = f"Saved result at index {manual_index}. Use + for the next index."
+            save_manual_button.text = ui_text('button_035')
+            manual_entry_status.value = ui_text('status_029', manual_index=manual_index)
             manual_entry_status.color = ft.Colors.GREEN
         except (OSError, ValueError) as ex:
-            show_error(f"Could not save result: {ex}")
+            show_error(ui_text('error_087', ex=ex))
         finally:
             work_lock.release()
         page.update()
 
     previous_index_button = ft.OutlinedButton(
-        "-", tooltip="Previous result index", on_click=lambda _: move_manual_index(-1),
+        ui_text("button_070"), tooltip=ui_text('tooltip_027'), on_click=lambda _: move_manual_index(-1),
     )
-    save_manual_button = ft.ElevatedButton("Save result", on_click=save_manual_result)
+    save_manual_button = ft.ElevatedButton(ui_text('button_034'), on_click=save_manual_result)
     manual_entry = ft.Column([
-        ft.Text("Reroll in the game yourself. Changing the index here does not move the game or save progress."),
+        ft.Text(ui_text('text_090')),
         ft.Row([
             previous_index_button, manual_index_label,
-            ft.OutlinedButton("+", tooltip="Next result index", on_click=lambda _: move_manual_index(1)),
+            ft.OutlinedButton(ui_text("button_071"), tooltip=ui_text('tooltip_028'), on_click=lambda _: move_manual_index(1)),
         ]),
         ft.Row([manual_primary, manual_secondary]),
         save_manual_button,
@@ -1349,17 +1440,17 @@ def create_app(page: ft.Page):
 
     def switch_capture_mode(_):
         if work_lock.locked():
-            no_ocr_switch.value = manual_entry.visible
-            show_error("Wait for the current operation before switching capture modes.")
+            auto_switch.value = not manual_entry.visible
+            show_error(ui_text('error_088'))
         else:
-            manual_entry.visible = bool(no_ocr_switch.value)
+            manual_entry.visible = not auto_switch.value
             for control in (ocr_setup, auto_capture_row, manual_capture_button, processing_section):
                 control.visible = not manual_entry.visible
             update_known_progress()
             reset_manual_index()
         page.update()
 
-    no_ocr_switch.on_change = switch_capture_mode
+    auto_switch.on_change = switch_capture_mode
 
     # Build layout
 
@@ -1367,8 +1458,7 @@ def create_app(page: ft.Page):
         ft.Row([max_attempts_input, reroll_delay_input], spacing=10),
         ft.Divider(height=1),
         ft.Text(
-            "GP is your saved reroll position. Use Find My Position to change it. "
-            "Auto capture starts at GP + 1 unless you enter a TP.",
+            ui_text('text_091'),
             size=12, color=ft.Colors.GREY_500,
         ),
         resume_index_input,
@@ -1380,13 +1470,13 @@ def create_app(page: ft.Page):
         content=ft.Column(
             [
                 ft.Text(
-                    "Capture setup",
+                    ui_text('text_092'),
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.PRIMARY,
                 ),
                 selection_row,
-                no_ocr_switch,
+                auto_switch,
                 confirmed_count_row,
                 ocr_setup,
                 manual_entry,
@@ -1406,100 +1496,7 @@ def create_app(page: ft.Page):
     # Description section
     description_container = ft.Container(
         content=ft.Markdown(
-            """
-### How to use this tool
-
-Capture reroll results first, then process the saved images into weapon/element JSON files.
-Compile profile data to merge them into the profile ledger.
-The profile, weapon, element, and index describe your results; selecting them here does not
-change the weapon or reroll position in the game.
-
-For hand entry, turn on **No OCR**. Choose both skills, save the result, and use **+** or **-**
-to move between indices. This mode does not take screenshots or control the game.
-
-#### 1. Prepare the game and profile
-
-- Use Windowed or Windowed Fullscreen mode and open the weapon's **Reapply Skills** screen.
-- Select the **Character Profile**, **Weapon type**, and **Element / status** that match the game.
-  To change where data is stored, use **Settings → Storage** from the main menu.
-  Use **New profile** for another character.
-- Set **Rerolls to capture**. Enter `0` to estimate the available rerolls from your materials.
-- **GP (Global Position)** is your saved position. Use **Find My Position** to set it.
-  With the **TP (Temporary Position)** field blank, automatic capture starts at GP + 1.
-  New profiles start with 10 rerolls and GP 0. Starting automatic capture saves these
-  inputs along with the weapon, element, and return-to-title option in `profiles.json`;
-  selecting the profile restores the last capture setup.
-  GP is not automatically advanced after capture.
-- **Return to title without saving after completion** is below the TP field and defaults
-  to checked and is saved per profile.
-
-#### 2. Capture automatically
-
-- Click **Capture Rerolls**. Each result is saved as a lossless skill-area PNG before the next reroll.
-  This step does not process skills into the weapon JSON.
-- Keep the game visible and do not use other controls while capture is running.
-  The tool waits for the reroll animation and checks for unrevealed skills before saving.
-- Press **Alt+Q** to request a stop. A reroll already in progress finishes its wait, screenshot,
-  and capture cycle before stopping. Releasing the keys does not cancel the stop request.
-- After stopping, the **TP** field shows the next position after the last saved PNG.
-  It also advances after normal completion without returning to title.
-  Returning to title on normal completion leaves the TP field unchanged.
-- The TP field controls filenames only. It cannot rewind or advance the game.
-  Check your in-game position before starting again.
-
-#### 3. Recover a missed screenshot
-
-- Leave the missed result fully revealed on screen and click **Manual Capture**.
-  It focuses the game and saves the same skill-area crop without rerolling or dismissing it.
-- Manual capture uses **TP** when filled. When blank, it uses **GP exactly**, not GP + 1.
-  The capture position must be at least `1`.
-- A successful save advances the capture TP by one.
-  Return to the reroll menu manually before continuing automatic capture.
-- Manual capture does not run OCR or the unrevealed-skill check. Check the image before continuing.
-
-#### 4. Process and review captures
-
-- Click **Process Captured Images** (or open it from the main menu), check the weapon and element groups,
-  and click **Process selected PNG's**. It processes new or changed PNGs without interacting with the game.
-- If both OCR lines exceed 90% similarity to valid skills, they are accepted automatically.
-  Otherwise **Confirm OCR** shows the screenshot for review.
-  The closest valid skill is preselected for each line at 75% similarity or higher.
-  Suggestions still require your confirmation and can be changed; weaker reads stay blank.
-  Select both skills and confirm, or skip the image to leave its saved result unchanged.
-- Successful reads and manual corrections are recorded with their SHA-256 in the weapon JSON.
-  Unchanged results are reused without OCR.
-- Results are saved in `[profile code]_[Weapon]_[Element].json`.
-  The lowercase profile-relative screenshot path is each record's key.
-  Each record contains only SHA-256, **Index**, primary skill, and secondary skill.
-- Use **Clean up processed PNGs** there to delete processed PNGs once you are done with them.
-
-#### 5. Search saved weapon results
-
-- From the main menu, open **Search saved weapons** to search the selected profile's recorded
-  weapon results without changing capture settings or interacting with the game.
-- Choose a weapon and element, select one or more primary/secondary skill combinations, then
-  click **Find weapons**. Leaving one side blank searches only the selected skill on the other side.
-- Use **Preview** to open a matching screenshot. Preview is blocked with an error if its SHA-256
-  no longer matches the saved result, so changed screenshots are not mistaken for verified reads.
-
-#### Files and safety
-
-- Each profile has a UUID. Its last six characters identify its folder under the output root.
-  Captures are stored inside that folder by weapon and element.
-- Example result file: `a1b2c3/Bow/Fire/a1b2c3_Bow_Fire.json`.
-  Each file contains one element's results, with the profile, weapon, and element in metadata.
-  Non-elemental filenames use `None - Non-elemental` instead of a slash.
-  Skipped or unreadable images are not marked as successfully processed.
-- Example: `a1b2c3/Bow/Fire/a1b2c3_Bo_Fi_897.png`.
-  The filename contains the profile code, weapon alias, first two element letters, and index.
-- Capturing the same filename overwrites its PNG. Run **Process selected PNG's** again to refresh the JSON;
-  corrections for changed images are not reused.
-- Automatic capture stops on a failed save or an unrevealed-skill safety error.
-  Diagnostic images go in a separate `diagnostics` folder and are not imported as results.
-  Check the game position before resuming after an error.
-- Changing the profile, output folder, weapon, or element clears the TP field.
-  Keep `profiles.json` with the profile folders when backing up your data.
-""",
+            ui_text('help_001'),
             selectable=True,
             extension_set=ft.MarkdownExtensionSet.GITHUB_FLAVORED,
             on_tap_link=lambda e: page.launch_url(e.data),
@@ -1516,15 +1513,15 @@ to move between indices. This mode does not take screenshots or control the game
             ft.Icons.HELP if description_container.visible else ft.Icons.HELP_OUTLINE
         )
         help_button.tooltip = (
-            "Hide workflow instructions" if description_container.visible
-            else "Show workflow instructions"
+            ui_text('text_093') if description_container.visible
+            else ui_text('text_094')
         )
         page.update()
 
     help_button = ft.TextButton(
-        "Help",
+        ui_text('button_036'),
         icon=ft.Icons.HELP_OUTLINE,
-        tooltip="Show workflow instructions",
+        tooltip=ui_text('text_094'),
         on_click=toggle_help,
     )
 
@@ -1553,10 +1550,10 @@ to move between indices. This mode does not take screenshots or control the game
     reroll_tabs = ft.Row([
         ft.Container(
             content=ft.Text(
-                "Gogma Skills",
+                ui_text('text_095'),
                 weight=ft.FontWeight.BOLD,
                 color=ft.Colors.WHITE,
-                semantics_label="Gogma Skills, selected",
+                semantics_label=ui_text('text_096'),
             ),
             alignment=ft.alignment.center,
             bgcolor=reroll_header_bgcolor,
@@ -1565,8 +1562,8 @@ to move between indices. This mode does not take screenshots or control the game
             expand=True,
         ),
         ft.Container(
-            content=ft.TextButton("Gog/Artian Reinforcements", disabled=True),
-            tooltip="Coming soon",
+            content=ft.TextButton(ui_text('button_037'), disabled=True),
+            tooltip=ui_text('tooltip_029'),
             alignment=ft.alignment.center,
             border=ft.border.only(bottom=ft.BorderSide(1, ft.Colors.GREY_700)),
             height=48,
@@ -1587,17 +1584,17 @@ to move between indices. This mode does not take screenshots or control the game
     search_return_route = "/"
     search_root: Path | None = None
     search_weapon_dropdown = ft.Dropdown(
-        hint_text="Weapon type",
+        hint_text=ui_text('label_022'),
         hint_style=ft.TextStyle(color=ft.Colors.GREY_500),
-        tooltip="Optional weapon filter. Leave blank to search all recorded weapons.",
+        tooltip=ui_text('tooltip_030'),
         options=[],
         expand=True,
         border_color=ft.Colors.GREY_500,
     )
     search_element_dropdown = ft.Dropdown(
-        hint_text="Element / status",
+        hint_text=ui_text('label_023'),
         hint_style=ft.TextStyle(color=ft.Colors.GREY_500),
-        tooltip="Optional element filter. Select a weapon to see its recorded elements.",
+        tooltip=ui_text('tooltip_031'),
         options=[],
         disabled=True,
         expand=True,
@@ -1607,7 +1604,7 @@ to move between indices. This mode does not take screenshots or control the game
     search_target_fields: list[tuple[ft.Dropdown, ft.Dropdown]] = []
     search_results = ft.Column(spacing=10)
     search_status = ft.Text(
-        "Search saved results for an exact primary and/or secondary skill combination.",
+        ui_text('status_030'),
         color=ft.Colors.GREY_500,
     )
     search_scopes: set[tuple[str, str]] = set()
@@ -1647,7 +1644,7 @@ to move between indices. This mode does not take screenshots or control the game
             search_weapon_dropdown.options = []
             search_weapon_dropdown.value = None
             update_search_elements()
-            show_error(f"Could not load search filters: {ex}")
+            show_error(ui_text('error_089', ex=ex))
             return
         available = {weapon for weapon, _ in search_scopes}
         search_weapon_dropdown.options = [
@@ -1674,16 +1671,16 @@ to move between indices. This mode does not take screenshots or control the game
 
     def add_search_target(e=None):
         primary = ft.Dropdown(
-            hint_text="Primary Skill",
-            tooltip="Optional primary skill filter.",
+            hint_text=ui_text('label_033'),
+            tooltip=ui_text('tooltip_032'),
             options=[ft.dropdown.Option(skill) for skill in SERIES_SKILLS],
             expand=True,
             border_color=ft.Colors.GREY_500,
             hint_style=ft.TextStyle(color=ft.Colors.GREY_500),
         )
         secondary = ft.Dropdown(
-            hint_text="Secondary Skill",
-            tooltip="Optional secondary skill filter.",
+            hint_text=ui_text('label_034'),
+            tooltip=ui_text('tooltip_033'),
             options=[ft.dropdown.Option(skill) for skill in GROUP_SKILLS],
             expand=True,
             border_color=ft.Colors.GREY_500,
@@ -1703,13 +1700,13 @@ to move between indices. This mode does not take screenshots or control the game
                 profile_output, key, record["sha256"], record["primary"], record["secondary"],
             )
         except (OSError, ValueError) as ex:
-            show_error(f"Could not preview index {index}: {ex}")
+            show_error(ui_text('error_090', index=index, ex=ex))
             return
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
-                f"Index {index} — {weapon} / {element}"
+                ui_text('title_009', index=index, weapon=weapon, element=element)
             ),
             content=ft.Container(
                 content=ft.Column(
@@ -1720,8 +1717,7 @@ to move between indices. This mode does not take screenshots or control the game
                             expand=True,
                         ),
                         *([] if preview.exact else [ft.Text(
-                            "Original PNG was cleaned up. Showing the Skill Picture Library reference for "
-                            f"{record['primary']} + {record['secondary']}.",
+                            ui_text('text_097', **{"record['primary']": record['primary']}, **{"record['secondary']": record['secondary']}),
                             color=ft.Colors.AMBER,
                         )]),
                     ],
@@ -1730,7 +1726,7 @@ to move between indices. This mode does not take screenshots or control the game
                 width=650,
                 height=500,
             ),
-            actions=[ft.TextButton("Close", on_click=lambda _: page.close(dialog))],
+            actions=[ft.TextButton(ui_text('button_038'), on_click=lambda _: page.close(dialog))],
         )
         page.open(dialog)
 
@@ -1747,11 +1743,11 @@ to move between indices. This mode does not take screenshots or control the game
                 )
         except (OSError, ValueError) as ex:
             logging.getLogger(__name__).exception("Could not save targeted weapon")
-            show_error(f"Could not add weapon to Targeted Weapon List: {ex}")
+            show_error(ui_text('error_091', ex=ex))
             return
         show_status(
-            f"Index {record['index']} ({weapon} / {element}) "
-            + ("saved to Targeted Weapon List." if added else "is already in Targeted Weapon List.")
+            ui_text('status_031', **{"record['index']": record['index']}, weapon=weapon, element=element)
+            + (ui_text('status_032') if added else ui_text('status_033'))
         )
 
     def on_find_weapons(e):
@@ -1784,17 +1780,17 @@ to move between indices. This mode does not take screenshots or control the game
             return
 
         if not matches:
-            search_status.value = "No saved weapon results match these skills."
+            search_status.value = ui_text('status_034')
             search_status.color = ft.Colors.GREY_500
             search_results.controls.append(
                 ft.Container(
-                    content=ft.Text("No matching weapon results.", color=ft.Colors.GREY_500),
+                    content=ft.Text(ui_text('text_098'), color=ft.Colors.GREY_500),
                     alignment=ft.alignment.center,
                     padding=20,
                 )
             )
         else:
-            search_status.value = f"{len(matches)} matching result(s)"
+            search_status.value = ui_text('status_035', **{'len(matches)': len(matches)})
             search_status.color = ft.Colors.GREEN
             for weapon, element, key, record in matches:
                 search_results.controls.append(
@@ -1805,25 +1801,24 @@ to move between indices. This mode does not take screenshots or control the game
                                     ft.Column(
                                         [
                                             ft.Text(
-                                                f"Index {record['index']}",
+                                                ui_text('text_099', **{"record['index']": record['index']}),
                                                 size=18,
                                                 weight=ft.FontWeight.BOLD,
                                                 color=ft.Colors.AMBER,
                                             ),
                                             ft.Text(
-                                                f"Primary: {record['primary']}  •  "
-                                                f"Secondary: {record['secondary']}",
+                                                ui_text('text_100', **{"record['primary']": record['primary']}, **{"record['secondary']": record['secondary']}),
                                                 selectable=True,
                                             ),
-                                            ft.Text(f"{weapon} / {element}", selectable=True),
+                                            ft.Text(ui_text('label_029', weapon=weapon, element=element), selectable=True),
                                         ],
                                     ),
                                     ft.Row(
                                         [
                                             ft.ElevatedButton(
-                                                "Add to Targeted Weapon List",
+                                                ui_text('button_039'),
                                                 icon=ft.Icons.PLAYLIST_ADD,
-                                                tooltip="Save this weapon to this character's persistent target list.",
+                                                tooltip=ui_text('tooltip_034'),
                                                 on_click=lambda _, path=profile_output, code=profile.folder,
                                                 weapon_name=weapon, element_name=element, match_key=key,
                                                 result=record: add_targeted_weapon(
@@ -1831,7 +1826,7 @@ to move between indices. This mode does not take screenshots or control the game
                                                 ),
                                             ),
                                             ft.ElevatedButton(
-                                                "Preview",
+                                                ui_text('button_040'),
                                                 icon=ft.Icons.IMAGE_SEARCH,
                                                 on_click=lambda _, path=profile_output, match_key=key,
                                                 result=record, weapon_name=weapon,
@@ -1858,13 +1853,13 @@ to move between indices. This mode does not take screenshots or control the game
 
     add_search_target()
     search_find_button = ft.ElevatedButton(
-        "Find weapons",
+        ui_text('button_041'),
         icon=ft.Icons.SEARCH,
         on_click=on_find_weapons,
-        tooltip="Find saved weapon results matching any selected skill combination.",
+        tooltip=ui_text('tooltip_035'),
     )
     add_search_target_button = ft.TextButton(
-        "Add combination",
+        ui_text('button_042'),
         icon=ft.Icons.ADD,
         on_click=add_search_target,
     )
@@ -1874,12 +1869,12 @@ to move between indices. This mode does not take screenshots or control the game
             "/search",
             [
                 ft.AppBar(
-                    title=ft.Text("Weapon Results Search"),
+                    title=ft.Text(ui_text('title_010')),
                     center_title=True,
                     bgcolor="surfaceVariant",
                     leading=ft.IconButton(
                         ft.Icons.ARROW_BACK,
-                        tooltip="Back",
+                        tooltip=ui_text('tooltip_036'),
                         on_click=lambda _: page.go(search_return_route),
                     ),
                 ),
@@ -1887,28 +1882,26 @@ to move between indices. This mode does not take screenshots or control the game
                     content=ft.ListView(
                         controls=[
                             ft.Text(
-                                "Search this profile's saved weapon results. Searching and "
-                                "previewing do not alter capture settings or registry data. "
-                                "Leave weapon type and element blank to search every recorded table.",
+                                ui_text('text_101'),
                                 color=ft.Colors.GREY_500,
                             ),
                             ft.Row(
                                 [
                                     ft.Row([
                                         search_weapon_dropdown,
-                                        ft.IconButton(ft.Icons.CLEAR, tooltip="Clear weapon filter",
+                                        ft.IconButton(ft.Icons.CLEAR, tooltip=ui_text('tooltip_037'),
                                                       on_click=clear_search_weapon),
                                     ], expand=True, spacing=0),
                                     ft.Row([
                                         search_element_dropdown,
-                                        ft.IconButton(ft.Icons.CLEAR, tooltip="Clear element filter",
+                                        ft.IconButton(ft.Icons.CLEAR, tooltip=ui_text('tooltip_038'),
                                                       on_click=clear_search_element),
                                     ], expand=True, spacing=0),
                                 ],
                                 spacing=10,
                             ),
                             ft.Text(
-                                "Target skill combinations",
+                                ui_text('text_102'),
                                 size=16,
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.PRIMARY,
@@ -1948,14 +1941,14 @@ to move between indices. This mode does not take screenshots or control the game
         report_button.disabled = True
         if not profile_selector.value:
             pending_scope = None
-            pending_list.controls.append(ft.Text("Select a character profile to see unprocessed PNGs."))
+            pending_list.controls.append(ft.Text(ui_text('text_103')))
             return
         try:
             folder = selected_profile_output()
             counts = pending_profile_captures(folder)
         except (OSError, ValueError) as ex:
             pending_scope = None
-            pending_list.controls.append(ft.Text(f"Could not list unprocessed PNGs: {ex}", color=ft.Colors.RED))
+            pending_list.controls.append(ft.Text(ui_text('error_092', ex=ex), color=ft.Colors.RED))
             return
         if folder != pending_scope:
             previous.clear()
@@ -1963,13 +1956,13 @@ to move between indices. This mode does not take screenshots or control the game
         for (weapon, element), count in counts.items():
             group = (weapon, element)
             pending_checks[group] = ft.Checkbox(
-                label=f"{weapon} / {element} ({count} pending)",
+                label=ui_text('label_039', weapon=weapon, element=element, count=count),
                 value=previous.get(group, True),
                 on_change=update_process_button,
             )
         pending_list.controls.extend(pending_checks.values())
         if not pending_checks:
-            pending_list.controls.append(ft.Text("No unprocessed PNGs for this profile."))
+            pending_list.controls.append(ft.Text(ui_text('text_104')))
         report_button.disabled = not any(check.value for check in pending_checks.values())
 
     def offer_result_archive(folder: Path, candidates: dict[Path, bytes]):
@@ -1980,27 +1973,25 @@ to move between indices. This mode does not take screenshots or control the game
             try:
                 page.close(dialog)
                 archived, kept = archive_compacted_results(folder, candidates)
-                message = f"Archived {archived} compiled weapon result JSON file(s)."
+                message = ui_text('text_105', archived=archived)
                 if kept:
-                    message += f" Kept {kept} file(s) that changed or could not be verified."
+                    message += ui_text('error_093', kept=kept)
                 show_status(message, ft.Colors.AMBER if kept else ft.Colors.GREEN)
             except (OSError, ValueError) as ex:
-                show_error(f"Could not finish archiving compiled JSON files: {ex}")
+                show_error(ui_text('error_094', ex=ex))
             finally:
                 work_lock.release()
                 page.update()
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Archive compiled weapon result files?"),
+            title=ft.Text(ui_text('title_011')),
             content=ft.Text(
-                f"The profile ledger for {folder.name} contains the results in {len(candidates)} "
-                "weapon/element JSON file(s). Archive these as numbered copies so only new or "
-                "updated results go into the active JSON files. Other profile files are not changed."
+                ui_text('text_106', **{'folder.name': folder.name}, **{'len(candidates)': len(candidates)})
             ),
             actions=[
-                ft.TextButton("Keep JSON files active", on_click=lambda _: page.close(dialog)),
-                ft.ElevatedButton("Archive compiled JSON files", on_click=archive),
+                ft.TextButton(ui_text('button_043'), on_click=lambda _: page.close(dialog)),
+                ft.ElevatedButton(ui_text('button_044'), on_click=archive),
             ],
         )
         page.open(dialog)
@@ -2015,11 +2006,11 @@ to move between indices. This mode does not take screenshots or control the game
                 page.close(dialog)
                 update.apply()
                 master_finder_status.visible = False
-                report_status.value = f"Added {update.added} skill pair(s) to {update.path.name}."
-                show_status("Local master ledger updated.")
+                report_status.value = ui_text('status_036', **{'update.added': update.added}, **{'update.path.name': update.path.name})
+                show_status(ui_text('status_037'))
             except (OSError, ValueError, RuntimeError) as ex:
                 logging.getLogger(__name__).exception("Could not update the master ledger")
-                report_status.value = f"Could not update the master ledger: {ex}"
+                report_status.value = ui_text('error_095', ex=ex)
                 show_error(report_status.value)
             finally:
                 work_lock.release()
@@ -2027,21 +2018,18 @@ to move between indices. This mode does not take screenshots or control the game
 
         assert update.alignment is not None
         shift = (
-            f"\n\nEarlier rolls will move every existing master position forward by {update.shift}."
+            ui_text('text_107', **{'update.shift': update.shift})
             if update.shift else ""
         )
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Update the local master ledger?"),
+            title=ft.Text(ui_text('title_012')),
             content=ft.Text(
-                f"Profile {profile_code} matches across {update.alignment.columns} weapon/element groups. "
-                f"This adds {update.added} skill pair(s) and keeps existing master pairs, including "
-                f"{update.alignment.disagreements} disagreement(s).{shift}\n\n"
-                "The previous master Parquet will be backed up. Nothing is uploaded."
+                ui_text('text_108', profile_code=profile_code, **{'update.alignment.columns': update.alignment.columns}, **{'update.added': update.added}, **{'update.alignment.disagreements': update.alignment.disagreements}, shift=shift)
             ),
             actions=[
-                ft.TextButton("Cancel", on_click=lambda _: page.close(dialog)),
-                ft.ElevatedButton("Update master ledger", on_click=save),
+                ft.TextButton(ui_text('button_014'), on_click=lambda _: page.close(dialog)),
+                ft.ElevatedButton(ui_text('button_045'), on_click=save),
             ],
         )
         page.open(dialog)
@@ -2057,7 +2045,7 @@ to move between indices. This mode does not take screenshots or control the game
             return
         selected_groups = {group for group, check in pending_checks.items() if check.value}
         if export is None and (pending_scope != profile.output_dir(root) or not selected_groups):
-            show_error("Select at least one weapon and element with unprocessed PNGs.")
+            show_error(ui_text('error_096'))
             return
         if not work_lock.acquire(blocking=False):
             show_error("Wait for the current operation to finish.")
@@ -2073,14 +2061,14 @@ to move between indices. This mode does not take screenshots or control the game
         report_progress.visible = True
         report_bar.value = 0.0
         report_bar.color = ft.Colors.PRIMARY
-        report_status.value = "Finding profile captures..."
+        report_status.value = ui_text('status_038')
         page.update()
         last_update = 0.0
 
         def progress(value: float, message: str):
             nonlocal last_update
             report_bar.value = value
-            report_status.value = f"{value:.0%} - {message}"
+            report_status.value = ui_text('status_039', value=value, message=message)
             now = monotonic()
             if now - last_update >= 0.1 or value in (0.95, 1.0) or "Waiting for OCR review:" in message:
                 last_update = now
@@ -2092,17 +2080,16 @@ to move between indices. This mode does not take screenshots or control the game
             update = None
             try:
                 if export == "link":
-                    progress(0.3, "Comparing processed profile results with the local master...")
+                    progress(0.3, ui_text('text_109'))
                     update = preview_master_update(folder, MASTER_LEDGER_PATH)
                     if update.status == "linked":
                         message = (
-                            f"Link found: {update.added} new skill pair(s) available."
-                            if update.added else "Link found, but there are no new skill pairs to add."
+                            ui_text('text_110', **{'update.added': update.added})
+                            if update.added else ui_text('text_111')
                         )
                     elif update.status == "review" and update.alignment is not None:
                         message = (
-                            f"Not linked: only {update.alignment.columns} weapon/element group(s) "
-                            f"match; {MIN_LINK_COLUMNS} are required."
+                            ui_text('text_112', **{'update.alignment.columns': update.alignment.columns}, MIN_LINK_COLUMNS=MIN_LINK_COLUMNS)
                         )
                     else:
                         message = {
@@ -2115,20 +2102,20 @@ to move between indices. This mode does not take screenshots or control the game
                     store = MasterStore(Path(
                         (master_folder_input.value or "").strip() or root / "master"
                     ))
-                    progress(0.3, "Compiling profile data...")
+                    progress(0.3, ui_text('text_113'))
                     profile_parquet = generate_master_parquet(folder)
                     submission = store.submit(profile.id, profile_parquet)
                     compacted = compactable_result_files(folder)
-                    progress(1.0, f"Submission ready to share: {submission}")
-                    show_status("Profile submission saved locally and ready to share.")
+                    progress(1.0, ui_text('text_114', submission=submission))
+                    show_status(ui_text('status_040'))
                 elif export:
                     generate = generate_master_parquet if export == "parquet" else generate_profile_report
                     path = generate(folder)
                     if export == "parquet":
                         compacted = compactable_result_files(folder)
-                    files = f"{path.name} and {path.with_suffix('.csv').name}" if export == "parquet" else path.name
-                    progress(1.0, f"Saved {files}")
-                    show_status(f"Saved {files} in {path.parent}.")
+                    files = ui_text('text_115', **{'path.name': path.name}, **{"path.with_suffix('.csv').name": path.with_suffix('.csv').name}) if export == "parquet" else path.name
+                    progress(1.0, ui_text('text_116', files=files))
+                    show_status(ui_text('status_041', files=files, **{'path.parent': path.parent}))
                 else:
                     imported, skipped = process_profile_captures(
                         profile.output_dir(root),
@@ -2137,14 +2124,14 @@ to move between indices. This mode does not take screenshots or control the game
                         selected_groups=selected_groups,
                     )
                     show_status(
-                        f"Processed {imported} pending PNG(s); skipped {skipped}.",
+                        ui_text('status_042', imported=imported, skipped=skipped),
                         ft.Colors.AMBER if skipped else ft.Colors.GREEN,
                     )
             except (OSError, ValueError, RuntimeError) as ex:
                 logging.getLogger(__name__).exception("Could not export profile report")
                 report_bar.color = ft.Colors.RED
-                report_status.value = f"Report stopped: {ex}"
-                show_error(f"Could not export profile report: {ex}")
+                report_status.value = ui_text('status_043', ex=ex)
+                show_error(ui_text('error_097', ex=ex))
             finally:
                 for control in locked:
                     control.disabled = False
@@ -2164,44 +2151,43 @@ to move between indices. This mode does not take screenshots or control the game
         threading.Thread(target=run_report, daemon=True).start()
 
     report_button = ft.ElevatedButton(
-        "Process selected PNG's",
+        ui_text('button_046'),
         icon=ft.Icons.PLAY_ARROW,
         on_click=on_profile_report,
-        tooltip="Process new or changed PNGs in the checked weapon and element groups without exporting CSV.",
+        tooltip=ui_text('tooltip_039'),
         disabled=True,
     )
     generate_report_button = ft.ElevatedButton(
-        "Generate report", icon=ft.Icons.DOWNLOAD,
+        ui_text('button_047'), icon=ft.Icons.DOWNLOAD,
         on_click=lambda e: on_profile_report(e, export="csv"),
-        tooltip="Export saved ledger and JSON results to CSV. No OCR is run.",
+        tooltip=ui_text('tooltip_040'),
     )
     master_parquet_button = ft.ElevatedButton(
-        "Compile profile data", icon=ft.Icons.TABLE_VIEW,
+        ui_text('button_048'), icon=ft.Icons.TABLE_VIEW,
         on_click=lambda e: on_profile_report(e, export="parquet"),
-        tooltip="Save all processed results as [6-Hash]_gl.parquet and a matching CSV for spot checks.",
+        tooltip=ui_text('tooltip_041'),
     )
     master_folder_input = ft.TextField(
-        label="Submission folder (optional)", hint_text="Defaults to [output folder]/master",
-        tooltip="Where to save your submission locally.",
+        label=ui_text('label_040'), hint_text=ui_text('hint_001'),
+        tooltip=ui_text('tooltip_042'),
         expand=True,
     )
     submit_master_button = ft.ElevatedButton(
-        "Prepare submission", icon=ft.Icons.UPLOAD_FILE,
+        ui_text('button_049'), icon=ft.Icons.UPLOAD_FILE,
         on_click=lambda e: on_profile_report(e, export="submit"),
-        tooltip="Compile this profile and save a local copy ready to share with the maintainers.",
+        tooltip=ui_text('tooltip_043'),
     )
     link_master_button = ft.ElevatedButton(
-        "Link profile to master", icon=ft.Icons.LINK,
+        ui_text('button_050'), icon=ft.Icons.LINK,
         on_click=lambda e: on_profile_report(e, export="link"),
-        tooltip="Compare processed results against the local master and preview new skill pairs.",
+        tooltip=ui_text('tooltip_044'),
     )
     master_section = ft.Card(
         content=ft.Container(
             content=ft.Column([
-                ft.Text("Community Master Table", size=18, weight=ft.FontWeight.BOLD),
+                ft.Text(ui_text('text_117'), size=18, weight=ft.FontWeight.BOLD),
                 ft.Text(
-                    "Compile your profile data and share it to help build the community's "
-                    "General Ledger. The table is still being documented."
+                    ui_text('text_118')
                 ),
                 master_folder_input,
                 ft.Row([master_parquet_button, link_master_button, submit_master_button], spacing=10, wrap=True),
@@ -2215,10 +2201,9 @@ to move between indices. This mode does not take screenshots or control the game
     report_section = ft.Card(
         content=ft.Container(
             content=ft.Column([
-                ft.Text("Process Profile Captures", size=18, weight=ft.FontWeight.BOLD),
+                ft.Text(ui_text('text_119'), size=18, weight=ft.FontWeight.BOLD),
                 ft.Text(
-                    "First process captures into the profile database. Then generate a report "
-                    "from known results when needed. Report generation never runs OCR."
+                    ui_text('text_120')
                 ),
                 pending_list,
                 report_button,
@@ -2236,13 +2221,13 @@ to move between indices. This mode does not take screenshots or control the game
     finder_scopes: list[tuple[str, str]] = []
     finder_results = ft.Column(spacing=10)
     master_finder_status = ft.Text("", selectable=True, visible=False)
-    finder_status = ft.Text("Start from your loaded save at the Reapply Skills screen. Do not save scouting rolls.")
+    finder_status = ft.Text(ui_text('warning_007'))
     finder_weapon = ft.Dropdown(
-        label="Weapon type", options=[ft.dropdown.Option(w) for w in WEAPONS],
+        label=ui_text('label_022'), options=[ft.dropdown.Option(w) for w in WEAPONS],
         value=weapon_dropdown.value, expand=True,
     )
     finder_element = ft.Dropdown(
-        label="Element / status", options=[ft.dropdown.Option(e) for e in ELEMENTS],
+        label=ui_text('label_023'), options=[ft.dropdown.Option(e) for e in ELEMENTS],
         value=element_dropdown.value, expand=True,
     )
     finder_available_scopes: set[tuple[str, str]] = set()
@@ -2270,7 +2255,7 @@ to move between indices. This mode does not take screenshots or control the game
             profile = ProfileStore(root).get(profile_selector.value)
             finder_available_scopes.update(available_profile_scopes(profile.output_dir(root), profile.folder))
         except (OSError, ValueError) as ex:
-            show_error(f"Could not load position finder tables: {ex}")
+            show_error(ui_text('error_098', ex=ex))
         available = {weapon for weapon, _ in finder_available_scopes}
         finder_weapon.options = [ft.dropdown.Option(weapon) for weapon in WEAPONS if weapon in available]
         if finder_weapon.value not in available:
@@ -2283,7 +2268,7 @@ to move between indices. This mode does not take screenshots or control the game
         finder_scopes.clear()
         master_finder_status.visible = False
         finder_results.controls.clear()
-        finder_status.value = "Session reset. Reload your original save before starting another sequence."
+        finder_status.value = ui_text('warning_008')
         finder_capture.disabled = False
         finder_batch_capture.disabled = False
         update_finder_actions()
@@ -2310,19 +2295,19 @@ to move between indices. This mode does not take screenshots or control the game
         try:
             comparison = finder.compare_master(MASTER_LEDGER_PATH, finder_scopes)
         except (OSError, ValueError) as ex:
-            master_finder_status.value = f"Could not check the master ledger: {ex}"
+            master_finder_status.value = ui_text('error_099', ex=ex)
             master_finder_status.color = ft.Colors.RED
         else:
             count = len(comparison.candidates)
-            lines = [f"Master ledger: {count} possible position(s) from {len(comparison.observations)} observation(s)."]
+            lines = [ui_text('text_121', count=count, **{'len(comparison.observations)': len(comparison.observations)})]
             for current in comparison.candidates[:20]:
                 unknown = comparison.unknown_count(current)
                 lines.append(
-                    f"TP: {current} | Starting GP: {comparison.starting_count(current)}"
-                    + (f" | Uncertain: {unknown} observation(s) lack recorded/confirmed data" if unknown else "")
+                    ui_text('text_122', current=current, **{'comparison.starting_count(current)': comparison.starting_count(current)})
+                    + (ui_text('text_123', unknown=unknown) if unknown else "")
                 )
             if count > 20:
-                lines.append(f"Showing the first 20 of {count}. Capture more rerolls to narrow the results.")
+                lines.append(ui_text('text_124', count=count))
             master_finder_status.value = "\n".join(lines)
             master_finder_status.color = None
         master_finder_status.visible = True
@@ -2340,7 +2325,7 @@ to move between indices. This mode does not take screenshots or control the game
             if (
                 Path((output_path.value or "").strip() or OUTPUT_DIR), profile_selector.value,
             ) != (root, profile_id):
-                raise ValueError("Profile changed. Reset and reload before continuing.")
+                raise ValueError(ui_text('error_100'))
             profile = ProfileStore(root).get(profile_id)
             finder.set_records(WeaponResults(
                 profile.output_dir(root), profile.folder, finder_weapon.value, finder_element.value,
@@ -2358,7 +2343,7 @@ to move between indices. This mode does not take screenshots or control the game
     def select_finder_candidate(current):
         nonlocal pending_iterator
         if work_lock.locked() or finder is None or finder_context is None or finder_failed:
-            show_error("Finish the current operation before selecting a position.")
+            show_error(ui_text('error_101'))
             return
         root, profile_id, _, _ = finder_context
         try:
@@ -2366,7 +2351,7 @@ to move between indices. This mode does not take screenshots or control the game
                 Path((output_path.value or "").strip() or OUTPUT_DIR),
                 profile_selector.value,
             ) != finder_context[:2]:
-                raise ValueError("The selected profile/table changed. Reset and reload before selecting a position.")
+                raise ValueError(ui_text('error_102'))
             start = finder.starting_count(current)
             store = ProfileStore(root)
             store.save_resolved_count(profile_id, start)
@@ -2379,39 +2364,34 @@ to move between indices. This mode does not take screenshots or control the game
                 resume_index_input.value = ""
                 reset_manual_index()
             show_status(
-                f"GP saved as {start} ({current} - {len(finder.observations)} captures). "
-                "Reload your original save without saving these scouting rolls."
+                ui_text('warning_009', start=start, current=current, **{'len(finder.observations)': len(finder.observations)})
             )
         except (OSError, ValueError) as ex:
-            show_error(f"Could not save position: {ex}")
+            show_error(ui_text('error_103', ex=ex))
         page.update()
 
     def render_finder():
         finder_results.controls.clear()
         count = len(finder.observations)
         finder_status.value = (
-            f"{count} screenshot(s) taken; {len(finder.candidates)} possible TP matches. "
-            f"Showing {finder_weapon.value} / {finder_element.value}. "
-            "Selecting a result saves GP as TP minus the screenshot count."
+            ui_text('status_044', count=count, **{'len(finder.candidates)': len(finder.candidates)}, **{'finder_weapon.value': finder_weapon.value}, **{'finder_element.value': finder_element.value})
         )
         if not finder.candidates:
             finder_results.controls.append(ft.Text(
-                "No candidates remain. Check the selected table/OCR and reload your save before resetting.",
+                ui_text('warning_010'),
                 color=ft.Colors.RED,
             ))
         for current in finder.candidates:
             row = finder.rows.get(current)
-            current_text = f"{row['primary']} + {row['secondary']}" if row else "Unknown"
+            current_text = ui_text('text_125', **{"row['primary']": row['primary']}, **{"row['secondary']": row['secondary']}) if row else "Unknown"
             following = finder.rows.get(current + 1)
             next_text = (
-                f"{following['primary']} + {following['secondary']}" if following else "Unknown"
+                ui_text('text_126', **{"following['primary']": following['primary']}, **{"following['secondary']": following['secondary']}) if following else "Unknown"
             )
             unknown = finder.unknown_count(current)
             finder_results.controls.append(ft.ElevatedButton(
-                f"TP: {current} | Starting GP: {finder.starting_count(current)}"
-                f"\nCurrent: {current_text}"
-                f"\nNext ({current + 1}): {next_text}"
-                + (f"\nUncertain: {unknown} observation(s) lack recorded/confirmed data" if unknown else ""),
+                ui_text('button_051', current=current, **{'finder.starting_count(current)': finder.starting_count(current)}, current_text=current_text, **{'current + 1': current + 1}, next_text=next_text)
+                + (ui_text('button_052', unknown=unknown) if unknown else ""),
                 on_click=lambda _, index=current: select_finder_candidate(index),
             ))
 
@@ -2421,12 +2401,12 @@ to move between indices. This mode does not take screenshots or control the game
             root = Path((output_path.value or "").strip() or OUTPUT_DIR)
             profile = ProfileStore(root).get(profile_selector.value)
             if (finder_weapon.value, finder_element.value) not in finder_available_scopes:
-                raise ValueError("Select a weapon and element with saved profile results.")
+                raise ValueError(ui_text('error_104'))
             context = (root, profile.id, finder_weapon.value, finder_element.value)
             if finder_failed:
-                raise ValueError("Reset this session and reload your original save after the failed capture.")
+                raise ValueError(ui_text('error_105'))
             if finder_context is not None and context[:2] != finder_context[:2]:
-                raise ValueError("Profile changed. Reset and reload your original save first.")
+                raise ValueError(ui_text('error_106'))
             if finder is None:
                 finder = PositionFinder(WeaponResults(
                     profile.output_dir(root), profile.folder, finder_weapon.value, finder_element.value,
@@ -2449,7 +2429,7 @@ to move between indices. This mode does not take screenshots or control the game
         for control in locked:
             control.disabled = True
         master_finder_status.visible = False
-        finder_status.value = f"Capturing {rolls} scouting reroll(s)..."
+        finder_status.value = ui_text('status_045', rolls=rolls)
         page.update()
 
         def run_finder():
@@ -2465,17 +2445,17 @@ to move between indices. This mode does not take screenshots or control the game
                     game.input_manager.focus_window(required=True)
                     game.run()
                     if game.captures_saved == 0:
-                        raise RuntimeError("No complete screenshot captured; reset and reload before retrying.")
+                        raise RuntimeError(ui_text('error_107'))
                     paths = sorted(
                         capture_folder(Path(temp), context[2], context[3]).glob("*.png"),
                         key=lambda path: int(path.stem.rsplit("_", 1)[1]),
                     )
                     if len(paths) != game.captures_saved:
-                        raise RuntimeError("Scouting screenshot count does not match completed rerolls.")
+                        raise RuntimeError(ui_text('error_108'))
                     for path in paths:
                         image = cv2.imread(str(path))
                         if image is None:
-                            raise OSError("Could not read the scouting screenshot.")
+                            raise OSError(ui_text('error_109'))
                         texts = OCRHandler().extract_text(image, skill_lines=True)
                         pair = (
                             (confident_skill(texts[0], SERIES_SKILLS), confident_skill(texts[1], GROUP_SKILLS))
@@ -2491,12 +2471,12 @@ to move between indices. This mode does not take screenshots or control the game
                         page.update()
                     if game.captures_saved < rolls:
                         finder_status.value += (
-                            f" Batch ended early: captured {game.captures_saved} of {rolls} requested rerolls."
+                            ui_text('text_127', **{'game.captures_saved': game.captures_saved}, rolls=rolls)
                         )
             except Exception as ex:
                 finder_failed = True
                 logging.getLogger(__name__).exception("Position finder capture failed")
-                finder_status.value = f"Finder stopped: {ex}. Reload your save and reset the session."
+                finder_status.value = ui_text('warning_011', ex=ex)
                 show_error(finder_status.value)
             finally:
                 for control in locked:
@@ -2510,11 +2490,11 @@ to move between indices. This mode does not take screenshots or control the game
         threading.Thread(target=run_finder, daemon=True).start()
 
     finder_batch_capture = ft.ElevatedButton(
-        "Capture 5 Re-Rolls", on_click=lambda e: capture_finder(e, 5),
+        ui_text('button_053'), on_click=lambda e: capture_finder(e, 5),
     )
-    finder_capture = ft.ElevatedButton("Manual Re-Roll", on_click=capture_finder)
-    finder_master = ft.ElevatedButton("Check master ledger", on_click=check_master_ledger, disabled=True)
-    finder_reset = ft.TextButton("Reset finder session", on_click=reset_finder, disabled=True)
+    finder_capture = ft.ElevatedButton(ui_text('button_054'), on_click=capture_finder)
+    finder_master = ft.ElevatedButton(ui_text('button_055'), on_click=check_master_ledger, disabled=True)
+    finder_reset = ft.TextButton(ui_text('button_056'), on_click=reset_finder, disabled=True)
 
     # --- Routing ---
     def suite_home():
@@ -2526,15 +2506,15 @@ to move between indices. This mode does not take screenshots or control the game
                 home_resolved_count.value = f"GP: {profile.current_confirmed_count}"
                 home_resolved_count.visible = True
             except (OSError, ValueError) as ex:
-                show_error(f"Could not load profile GP: {ex}")
+                show_error(ui_text('error_110', ex=ex))
         profile_workspace = ft.Card(
             content=ft.Container(
                 content=ft.Column(
                     [
-                        ft.Text("Hunter Profile", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER),
+                        ft.Text(ui_text('text_128'), size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER),
                         ft.Row(
                             [
-                                ft.Text("Current Profile:"),
+                                ft.Text(ui_text('text_129')),
                             ],
                             spacing=10,
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -2558,43 +2538,43 @@ to move between indices. This mode does not take screenshots or control the game
             [
                 ft.Row([
                     tool_button(
-                        "OCR Auto Capture", ft.Icons.ADD_A_PHOTO,
-                        "Automatically Re-Roll weapons, Capture OCR and save confirmed results to your profile's upgrade tree.",
+                        ui_text('text_130'), ft.Icons.ADD_A_PHOTO,
+                        ui_text('text_131'),
                         lambda _: page.go("/reroll"),
                     ),
                     tool_button(
-                        "Find My Position", ft.Icons.TRAVEL_EXPLORE,
-                        "Compare consecutive scouting rerolls with recorded data to locate your starting position.",
+                        ui_text('text_132'), ft.Icons.TRAVEL_EXPLORE,
+                        ui_text('text_133'),
                         lambda _: page.go("/position"),
                     ),
                 ], spacing=10),
                 ft.Row([
                     tool_button(
-                        "Search My Table", ft.Icons.SEARCH,
-                        "Search known skills, preview screenshots, and save targeted upgrades.",
+                        ui_text('text_134'), ft.Icons.SEARCH,
+                        ui_text('text_135'),
                         lambda _: open_search("/"),
                     ),
                     tool_button(
-                        "Plan My Upgrades", ft.Icons.EDIT_NOTE,
-                        "Coming next: plan cross-weapon targets and explicitly confirm saved progress.",
+                        ui_text('text_136'), ft.Icons.EDIT_NOTE,
+                        ui_text('text_137'),
                     ),
                 ], spacing=10),
                 ft.Row([
                     tool_button(
                         "Process Profile Captures", ft.Icons.STORAGE,
-                        "Process profile captures into JSON, then optionally generate a CSV report.",
+                        ui_text('text_138'),
                         lambda _: page.go("/process"),
                     ),
                     tool_button(
-                        "Weapon Table Visualizer", ft.Icons.VIEW_LIST,
-                        "Compare populated weapon and element tables by shared iterator, with the saved position highlighted.",
+                        ui_text('text_139'), ft.Icons.VIEW_LIST,
+                        ui_text('text_140'),
                         lambda _: page.go("/visualize"),
                     ),
                 ], spacing=10),
                 ft.Row([
                     tool_button(
                         "Armory", ft.Icons.INVENTORY_2_OUTLINED,
-                        "Manually record acquired weapons and bonuses for this character.",
+                        ui_text('text_141'),
                         lambda _: page.go("/armory"),
                     ),
                 ], spacing=10),
@@ -2606,11 +2586,11 @@ to move between indices. This mode does not take screenshots or control the game
             "/",
             [
                 ft.AppBar(
-                    title=ft.Text("MH Wilds Artian Weapon Suite"),
+                    title=ft.Text(ui_text('title_002')),
                     center_title=True,
                     bgcolor="surfaceVariant",
                     actions=[ft.IconButton(
-                        ft.Icons.SETTINGS, tooltip="Environment settings",
+                        ft.Icons.SETTINGS, tooltip=ui_text('tooltip_045'),
                         on_click=lambda _: page.go("/settings"),
                     )],
                 ),
@@ -2618,16 +2598,13 @@ to move between indices. This mode does not take screenshots or control the game
                     content=ft.ListView(
                         controls=[
                             ft.Text(
-                                "The Monster Hunter Wilds endgame experience shouldn't just be "
-                                "a Gogmazios simulator. This application suite was built to help "
-                                "Hunters catalog weapon upgrade trees, plan their upgrade paths, "
-                                "and snipe the best weapons.",
+                                ui_text('text_142'),
                                 size=16,
                                 color=ft.Colors.GREY_400,
                             ),
                             profile_workspace,
                             ft.Text(
-                                "TOOLKIT",
+                                ui_text('text_143'),
                                 size=12,
                                 weight=ft.FontWeight.BOLD,
                                 color=ft.Colors.AMBER,
@@ -2638,8 +2615,7 @@ to move between indices. This mode does not take screenshots or control the game
                                     [
                                         ft.Icon(ft.Icons.INFO_OUTLINE, color=ft.Colors.AMBER, size=18),
                                         ft.Text(
-                                            "Recording future results does not commit in-game progress. "
-                                            "Only selecting a finder result updates GP, your saved position.",
+                                            ui_text('text_144'),
                                             color=ft.Colors.GREY_400,
                                             size=13,
                                             expand=True,
@@ -2663,24 +2639,24 @@ to move between indices. This mode does not take screenshots or control the game
 
     def open_feedback(_):
         if work_lock.locked():
-            show_error("Wait for the current operation to finish before opening feedback.")
+            show_error(ui_text('error_111'))
             return
 
         recipient = FEEDBACK_EMAIL.strip() if isinstance(FEEDBACK_EMAIL, str) else ""
         recipient_valid = bool(re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", recipient))
         comment = ft.TextField(
-            label="Your feedback", multiline=True, min_lines=3, max_lines=5, autofocus=True,
+            label=ui_text('label_041'), multiline=True, min_lines=3, max_lines=5, autofocus=True,
         )
         status = ft.Text(
-            "The draft opens in your default email app. Review it and press Send there."
+            ui_text('status_046')
             if recipient_valid else
-            "No feedback inbox is configured. You can still copy your comment.",
+            ui_text('status_047'),
             size=12,
         )
 
         def get_comment() -> str:
             text = (comment.value or "").strip()
-            comment.error_text = None if text else "Enter a comment first."
+            comment.error_text = None if text else ui_text('text_145')
             if not text:
                 page.update()
             return text
@@ -2690,7 +2666,7 @@ to move between indices. This mode does not take screenshots or control the game
             if not text:
                 return
             page.set_clipboard(text)
-            status.value = "Comment copied."
+            status.value = ui_text('status_048')
             page.update()
 
         def open_draft(_):
@@ -2698,22 +2674,22 @@ to move between indices. This mode does not take screenshots or control the game
             if not text or not recipient_valid:
                 return
             body = "\r\n".join(text.splitlines())
-            query = urlencode({"subject": "Artian Weapon Suite feedback", "body": body}, quote_via=quote)
+            query = urlencode({"subject": ui_text('text_146'), "body": body}, quote_via=quote)
             url = f"mailto:{quote(recipient, safe='@')}?{query}"
             if not page.can_launch_url(url):
-                status.value = "No default email app could open this draft. Copy your comment to send it manually."
+                status.value = ui_text('status_049')
                 page.update()
                 return
             page.launch_url(url)
 
         dialog = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Send feedback"),
+            title=ft.Text(ui_text('title_013')),
             content=ft.Column([comment, status], width=420, tight=True, scroll=ft.ScrollMode.AUTO),
             actions=[
-                ft.TextButton("Close", on_click=lambda _: page.close(dialog)),
-                ft.TextButton("Copy comment", on_click=copy_feedback),
-                ft.ElevatedButton("Open email draft", on_click=open_draft, disabled=not recipient_valid),
+                ft.TextButton(ui_text('button_038'), on_click=lambda _: page.close(dialog)),
+                ft.TextButton(ui_text('button_057'), on_click=copy_feedback),
+                ft.ElevatedButton(ui_text('button_058'), on_click=open_draft, disabled=not recipient_valid),
             ],
         )
         page.open(dialog)
@@ -2722,7 +2698,7 @@ to move between indices. This mode does not take screenshots or control the game
         if choice == "off":
             return None
         if choice not in BACKGROUNDS:
-            raise ValueError(f"Unknown background: {choice}")
+            raise ValueError(ui_text('error_112', choice=choice))
         return ft.BoxDecoration(
             bgcolor="#101216",
             image=ft.DecorationImage(
@@ -2752,7 +2728,7 @@ to move between indices. This mode does not take screenshots or control the game
         nonlocal background_choice, background
         choice = e.control.value
         if not isinstance(choice, str):
-            show_error("Choose a background or select Off.")
+            show_error(ui_text('error_113'))
             return
         temporary = None
         try:
@@ -2765,7 +2741,7 @@ to move between indices. This mode does not take screenshots or control the game
             temporary.replace(BACKGROUND_PREFERENCE)
         except (OSError, ValueError) as ex:
             e.control.value = background_choice
-            show_error(f"Could not change background: {ex}")
+            show_error(ui_text('error_114', ex=ex))
             page.update()
             return
         finally:
@@ -2790,9 +2766,9 @@ to move between indices. This mode does not take screenshots or control the game
         app_bar = view.appbar or next(control for control in view.controls if isinstance(control, ft.AppBar))
         app_bar.actions = [
             *(app_bar.actions or []),
-            ft.IconButton(ft.Icons.FEEDBACK_OUTLINED, tooltip="Send feedback", on_click=open_feedback),
+            ft.IconButton(ft.Icons.FEEDBACK_OUTLINED, tooltip=ui_text('title_013'), on_click=open_feedback),
         ]
-        profile_selector.label = "Character Profile"
+        profile_selector.label = ui_text('label_024')
         shared_toolbar = ft.Container(
             content=profile_selector,
             padding=ft.padding.symmetric(horizontal=20, vertical=8),
@@ -2812,12 +2788,12 @@ to move between indices. This mode does not take screenshots or control the game
     def route_change(route):
         active_route = page.views[0].route if page.views else "/reroll"
         if work_lock.locked() and page.route != active_route:
-            show_error("Wait for capture or processing to finish before leaving the tool.")
+            show_error(ui_text('error_115'))
             page.go(active_route)
             return
         page.views.clear()
         armory_refresh["callback"] = None
-        profile_selector.label = "Character Profile"
+        profile_selector.label = ui_text('label_024')
 
         if page.route not in (
             "/reroll", "/search", "/process", "/position", "/settings", "/visualize", "/armory",
@@ -2833,12 +2809,12 @@ to move between indices. This mode does not take screenshots or control the game
                 on_reroll_started=lambda: track_reroll(int(confirmed_count_input.value or "0")),
                 storage=ft.Column([
                     path_row,
-                    ft.ElevatedButton("Save output folder", on_click=save_output_folder),
+                    ft.ElevatedButton(ui_text('button_059'), on_click=save_output_folder),
                 ]),
                 appearance=ft.Dropdown(
-                    label="Background",
+                    label=ui_text('label_042'),
                     value=background_choice,
-                    options=[ft.dropdown.Option("off", "Off"), *(
+                    options=[ft.dropdown.Option("off", ui_text('option_010')), *(
                         ft.dropdown.Option(key, label) for key, label in BACKGROUNDS.items()
                     )],
                     on_change=change_background,
@@ -2877,23 +2853,15 @@ to move between indices. This mode does not take screenshots or control the game
                     store = ProfileStore(Path((output_path.value or "").strip() or OUTPUT_DIR))
                     finder_iterator.value = str(store.get(profile_selector.value).current_confirmed_count)
                 except (OSError, ValueError) as ex:
-                    show_error(f"Could not load profile iterator: {ex}")
+                    show_error(ui_text('error_116', ex=ex))
             mount_view(ft.View("/position", [
                 ft.AppBar(
-                    title=ft.Text("Find My Position"),
+                    title=ft.Text(ui_text('text_132')),
                     leading=ft.IconButton(ft.Icons.ARROW_BACK, on_click=lambda _: page.go("/")),
                 ),
                 ft.ListView(controls=[
                     ft.Text(
-                        "Load your character, open Reapply Skills, and choose the matching recorded table. "
-                        "Capture 5 Re-Rolls performs five rerolls; Manual Re-Roll performs one. "
-                        "Do not reroll outside the tool between observations. "
-                        "Skipped OCR counts as an unknown observation. Database gaps remain uncertain, "
-                        "even if only one candidate survives. Selecting a candidate saves GP from before scouting, "
-                        "not your current TP. Reload without saving before using it. "
-                        "You may switch weapon/element between clicks to bridge database gaps; all share "
-                        "the same iterator. Select the matching weapon in-game too. Switching alone does "
-                        "not count as a reroll or reset candidates."
+                        ui_text('warning_012')
                     ),
                     finder_iterator, ft.Row([finder_weapon, finder_element]),
                     finder_batch_capture, finder_capture, finder_master, finder_reset,
@@ -2908,7 +2876,7 @@ to move between indices. This mode does not take screenshots or control the game
                 "/process",
                 [
                     ft.AppBar(
-                        title=ft.Text("Process Profile Captures"),
+                        title=ft.Text(ui_text('text_119')),
                         leading=ft.IconButton(ft.Icons.ARROW_BACK, on_click=lambda _: page.go("/")),
                     ),
                     ft.ListView(
@@ -2931,17 +2899,17 @@ to move between indices. This mode does not take screenshots or control the game
                 "/reroll",
                 [
                     ft.AppBar(
-                        title=ft.Text("Re-Roll Automation Tool"),
+                        title=ft.Text(ui_text('title_014')),
                         center_title=True,
                         bgcolor=reroll_header_bgcolor,
                         leading=ft.IconButton(
                             ft.Icons.ARROW_BACK,
-                            tooltip="Main menu",
+                            tooltip=ui_text('tooltip_046'),
                             on_click=lambda _: page.go("/"),
                         ),
                         actions=[
                             ft.TextButton(
-                                "Search saved weapons",
+                                ui_text('button_060'),
                                 icon=ft.Icons.SEARCH,
                                 on_click=lambda _: open_search("/reroll"),
                             ),

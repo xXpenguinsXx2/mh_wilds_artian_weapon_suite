@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "warnings": {
+    "warning_001": {
+      "text": " {len(results)} real reroll(s) were used: reload your save without saving before capturing.",
+      "source": "src/skill_reroller/environment_view.py:257"
+    },
+    "warning_002": {
+      "text": "This uses REAL rerolls: each step consumes reroll materials and advances the weapon's in-game reroll sequence. Open the Artian reroll screen (where Capture Rerolls starts) on a save you can reload, then reload without saving afterwards so your Current Position (GP) still matches the game.",
+      "source": "src/skill_reroller/environment_view.py:345"
+    },
+    "warning_003": {
+      "text": "Reload your save before capturing again.",
+      "source": "src/skill_reroller/gui.py:647"
+    },
+    "warning_004": {
+      "text": "Capture stopped before normal completion. Any TP displayed is the last verified position, not proof of the current game state.\n\nOnly continue if you have verified that the game did NOT advance beyond the last verified TP and are back at the Reset Skills material-selection screen. Resume will retry index {starting_index}, not skip it.\n\nIf the game advanced or you are unsure, cancel, return without saving, reload your character, and reset TP to GP instead.",
+      "source": "src/skill_reroller/gui.py:791"
+    },
+    "warning_005": {
+      "text": "Successfully returned to title without saving",
+      "source": "src/skill_reroller/gui.py:1024"
+    },
+    "warning_006": {
+      "text": "WARNING: This will permanently delete ALL {len(plan.eligible)} processed .png files for profile {output.name}, across every weapon and element:\n{summary(plan)}\nOther profiles will not be changed. Results are kept. Previews will show the exact PNG from an older image archive when one exists, otherwise the Skill Picture Library reference for that skill pair (the same skills, not the original pixels). Would you like to proceed?",
+      "source": "src/skill_reroller/gui.py:1317"
+    },
+    "warning_007": {
+      "text": "Start from your loaded save at the Reapply Skills screen. Do not save scouting rolls.",
+      "source": "src/skill_reroller/gui.py:2379"
+    },
+    "warning_008": {
+      "text": "Session reset. Please return to title without saving before capturing again.",
+      "source": "src/skill_reroller/gui.py:2426"
+    },
+    "warning_009": {
+      "text": "GP saved as {start} ({current} - {len(finder.observations)} captures). Reload your original save without saving these scouting rolls.",
+      "source": "src/skill_reroller/gui.py:2522"
+    },
+    "warning_010": {
+      "text": "No candidates remain. Check the selected table/OCR and reload your save before resetting.",
+      "source": "src/skill_reroller/gui.py:2539"
+    },
+    "warning_011": {
+      "text": "Finder stopped: {ex}. Reload your save and reset the session.",
+      "source": "src/skill_reroller/gui.py:2639"
+    },
+    "warning_012": {
+      "text": "Load your character, open Reapply Skills, and choose the matching recorded table. Capture 5 Re-Rolls performs five rerolls; Manual Re-Roll performs one. Do not reroll outside the tool between observations. Skipped OCR counts as an unknown observation. Database gaps remain uncertain, even if only one candidate survives. Selecting a candidate saves GP from before scouting, not your current TP. Reload without saving before using it. You may switch weapon/element between clicks to bridge database gaps; all share the same iterator. Select the matching weapon in-game too. Switching alone does not count as a reroll or reset candidates.",
+      "source": "src/skill_reroller/gui.py:3028"
+    }
+  }
+}

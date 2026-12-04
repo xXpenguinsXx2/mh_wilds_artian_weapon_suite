@@ -12,6 +12,7 @@ from .armory import (
 from .config import WEAPONS
 from .profiles import ProfileStore
 from .targeted_weapons import TargetedWeaponList
+from .ui_strings import ui_text
 
 
 CHARCOAL = "#181713"
@@ -19,6 +20,16 @@ WALNUT = "#2A2118"
 BRONZE = "#80633A"
 AMBER = "#D7A84B"
 CREAM = "#F2E7CB"
+BONUS_LABEL_KEYS = {
+    "Attack": "option_001",
+    "Affinity": "option_002",
+    "Element": "option_003",
+    "Sharpness/Ammo Boost": "option_004",
+}
+
+
+def _bonus_label(value: str) -> str:
+    return ui_text(BONUS_LABEL_KEYS[value]) if value in BONUS_LABEL_KEYS else value
 
 
 def _section_label(text):
@@ -27,25 +38,25 @@ def _section_label(text):
 
 def _weapon_card(number: int, weapon: Acquisition):
     details = [
-        ft.Text(f"Primary: {weapon['primary']}", color=CREAM, size=13),
-        ft.Text(f"Secondary: {weapon['secondary']}", color=CREAM, size=13),
+        ft.Text(ui_text('text_001', **{"weapon['primary']": weapon['primary']}), color=CREAM, size=13),
+        ft.Text(ui_text('text_002', **{"weapon['secondary']": weapon['secondary']}), color=CREAM, size=13),
     ]
 
     focus = weapon.get("focus", "")
     if focus:
         details.append(ft.Row([
             ft.Icon(ft.Icons.FLARE, size=15, color=AMBER),
-            ft.Text(f"Focus: {focus}", color=CREAM, size=13),
+            ft.Text(ui_text('text_003', focus=_bonus_label(focus)), color=CREAM, size=13),
         ], spacing=6))
 
     infusions = weapon["infusion"]
     infusion_lines = [
-        f"{slot}. {value}" for slot, value in enumerate(infusions, 1)
+        ui_text('text_004', slot=slot, value=_bonus_label(value)) for slot, value in enumerate(infusions, 1)
         if isinstance(value, str) and value.strip()
     ]
     if infusion_lines:
         details.extend([
-            _section_label("Production bonuses"),
+            _section_label(ui_text('label_007')),
             ft.Text("\n".join(infusion_lines), color=CREAM, size=12),
         ])
 
@@ -53,17 +64,17 @@ def _weapon_card(number: int, weapon: Acquisition):
     for slot, value in enumerate(weapon["reinforcement"], 1):
         if isinstance(value, str):
             if value.strip():
-                reinforcement_lines.append(f"{slot}. {value.strip()}")
+                reinforcement_lines.append(ui_text('text_005', slot=slot, **{'value.strip()': value.strip()}))
         elif isinstance(value, dict):
             bonus_type = value.get("type", "")
             rank = value.get("rank", "")
             if bonus_type or rank:
                 reinforcement_lines.append(
-                    f"{slot}. {bonus_type or 'Partial'} · Rank {rank or '?'}"
+                    ui_text('text_006', slot=slot, **{"bonus_type or 'Partial'": _bonus_label(bonus_type) if bonus_type else ui_text('text_163')}, **{"rank or '?'": rank or '?'})
                 )
     if reinforcement_lines:
         details.extend([
-            _section_label("Reinforcement bonuses"),
+            _section_label(ui_text('label_008')),
             ft.Text("\n".join(reinforcement_lines), color=CREAM, size=12),
         ])
 
@@ -73,7 +84,7 @@ def _weapon_card(number: int, weapon: Acquisition):
         border_radius=6,
         padding=14,
         content=ft.Column([
-            ft.Text(f"Acquisition {number}", color=AMBER, size=12),
+            ft.Text(ui_text('text_007', number=number), color=AMBER, size=12),
             ft.Text(weapon["weapon"], size=18, weight=ft.FontWeight.BOLD, color=CREAM),
             ft.Text(weapon["element"], size=13, color="#C7B789"),
             ft.Divider(height=1, color="#51432F"),
@@ -102,17 +113,17 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
 
     def show_collection(profile_name=None, weapons=None, error=None):
         if profile_name is None:
-            subtitle = "Choose or create a Character Profile to use Armory."
+            subtitle = ui_text('text_008')
         else:
-            subtitle = f"{profile_name}'s open equipment chest"
+            subtitle = ui_text('text_009', profile_name=profile_name)
 
         heading = ft.Row([
             ft.Column([
-                ft.Text("Armory", size=24, weight=ft.FontWeight.BOLD, color=CREAM),
+                ft.Text(ui_text('text_010'), size=24, weight=ft.FontWeight.BOLD, color=CREAM),
                 ft.Text(subtitle, size=12, color="#C7B789"),
             ], spacing=2, expand=True),
             ft.FilledButton(
-                "Add weapon",
+                ui_text('button_001'),
                 icon=ft.Icons.ADD,
                 bgcolor=AMBER,
                 color=CHARCOAL,
@@ -135,7 +146,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                 border_radius=8,
                 alignment=ft.alignment.center,
                 content=ft.Text(
-                    "Select a Character Profile to open this Armory.",
+                    ui_text('text_011'),
                     color="#C7B789",
                 ),
             ))
@@ -156,7 +167,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             enabled = weapon_type == "All" or weapon_type in acquired_types
             active = selected_weapon["value"] == weapon_type
             rail_buttons.append(ft.FilledButton(
-                "All weapons" if weapon_type == "All" else weapon_type,
+                ui_text('button_002') if weapon_type == "All" else weapon_type,
                 width=150,
                 height=42,
                 disabled=not enabled,
@@ -190,9 +201,9 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                 alignment=ft.alignment.center,
                 bgcolor="#1E1B16",
                 content=ft.Text(
-                    "No weapons match this selection."
+                    ui_text('text_012')
                     if selected_weapon["value"] != "All"
-                    else "No weapons saved yet. Add a weapon to start your Armory.",
+                    else ui_text('text_013'),
                     color="#C7B789",
                     text_align=ft.TextAlign.CENTER,
                 ),
@@ -207,7 +218,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             content=ft.Column([
                 ft.Row([
                     ft.Icon(ft.Icons.INVENTORY_2_OUTLINED, color=AMBER),
-                    ft.Text("Chest inventory", size=14, weight=ft.FontWeight.BOLD, color=CREAM),
+                    ft.Text(ui_text('text_014'), size=14, weight=ft.FontWeight.BOLD, color=CREAM),
                 ]),
                 ft.Container(
                     border=ft.Border(top=ft.BorderSide(4, "#4A3823")),
@@ -243,7 +254,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             profile = ProfileStore(root).get(profile_id)
             weapons = ArmoryStore(root, profile).load()
         except (OSError, ValueError) as ex:
-            show_collection(profile.name if profile else None, error=f"Could not load Armory: {ex}")
+            show_collection(profile.name if profile else None, error=ui_text('error_015', ex=ex))
         else:
             show_collection(profile.name, weapons)
 
@@ -269,7 +280,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             target_error = None
         except (OSError, ValueError) as ex:
             targets = []
-            target_error = f"Could not read Targeted Weapon List: {ex}"
+            target_error = ui_text('error_016', ex=ex)
 
         def clear_field_error(event):
             event.control.error_text = None
@@ -288,16 +299,16 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
 
         infusion_fields = [
             ft.Dropdown(
-                label=f"Infusion {slot}",
-                options=[ft.dropdown.Option(option) for option in INFUSION_TYPES],
+                label=ui_text('label_009', slot=slot),
+                options=[ft.dropdown.Option(option, _bonus_label(option)) for option in INFUSION_TYPES],
                 expand=True,
                 on_change=clear_field_error,
             )
             for slot in range(1, 4)
         ]
         focus_field = ft.Dropdown(
-            label="Focus",
-            options=[ft.dropdown.Option(option) for option in FOCUS_TYPES],
+            label=ui_text('label_010'),
+            options=[ft.dropdown.Option(option, _bonus_label(option)) for option in FOCUS_TYPES],
             expand=True,
             on_change=clear_field_error,
         )
@@ -306,13 +317,13 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
         reinforcement_sections = []
         for slot in range(1, 6):
             type_field = ft.Dropdown(
-                label=f"Reinforcement {slot} type",
-                options=[ft.dropdown.Option(option) for option in REINFORCEMENT_TYPES],
+                label=ui_text('label_011', slot=slot),
+                options=[ft.dropdown.Option(option, _bonus_label(option)) for option in REINFORCEMENT_TYPES],
                 expand=True,
                 on_change=clear_field_error,
             )
             rank_field = ft.Dropdown(
-                label=f"Reinforcement {slot} rank",
+                label=ui_text('label_012', slot=slot),
                 options=[ft.dropdown.Option(str(rank)) for rank in REINFORCEMENT_RANKS],
                 width=100,
                 on_change=clear_field_error,
@@ -344,7 +355,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             error.visible = False
             missing = []
             for field in required:
-                field.error_text = None if field.value else "Required"
+                field.error_text = None if field.value else ui_text('text_015')
                 if not field.value:
                     missing.append(field.label)
 
@@ -354,14 +365,14 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                 rank_field.error_text = None
                 if bool(type_field.value) != bool(rank_field.value):
                     partial.append(str(index))
-                    type_field.error_text = "Select both"
-                    rank_field.error_text = "Select both"
+                    type_field.error_text = ui_text('text_016')
+                    rank_field.error_text = ui_text('text_016')
 
             if missing:
-                error.value = f"Select: {', '.join(missing)}."
+                error.value = ui_text('text_017', **{"', '.join(missing)": ', '.join(missing)})
             elif partial:
                 error.value = (
-                    f"Reinforcement {', '.join(partial)} requires both type and rank."
+                    ui_text('text_018', **{"', '.join(partial)": ', '.join(partial)})
                 )
             else:
                 save_button.disabled = True
@@ -383,7 +394,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                         "focus": focus_field.value or "",
                     })
                 except (OSError, ValueError) as ex:
-                    error.value = f"Could not save weapon: {ex}"
+                    error.value = ui_text('error_017', ex=ex)
                 else:
                     if draft is context and (get_root(), get_profile_id()) == context:
                         draft = None
@@ -398,25 +409,25 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             page.update()
 
         save_button = ft.FilledButton(
-            "Save weapon",
+            ui_text('button_003'),
             icon=ft.Icons.CHECK,
             bgcolor=AMBER,
             color=CHARCOAL,
             on_click=save,
         )
-        cancel_button = ft.TextButton("Cancel", on_click=finish)
+        cancel_button = ft.TextButton(ui_text('button_004'), on_click=finish)
         quick_add_button = ft.FilledButton(
-            "Add to Armory",
+            ui_text('button_005'),
             icon=ft.Icons.ADD,
             bgcolor=AMBER,
             color=CHARCOAL,
             disabled=True,
         )
         quick_add_button_mode = ft.TextButton(
-            "Quick-add targeted",
+            ui_text('button_006'),
             icon=ft.Icons.FLASH_ON,
         )
-        back_button = ft.TextButton("Manual entry")
+        back_button = ft.TextButton(ui_text('button_007'))
         quick_error = ft.Text(color=ft.Colors.RED_300, visible=False, size=12)
         target_group = ft.RadioGroup(
             value=None,
@@ -425,8 +436,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                     ft.Radio(
                         value=str(index),
                         label=(
-                            f"{target['weapon']} · {target['element']} · #{target['index']}\n"
-                            f"{target['primary']} / {target['secondary']}"
+                            ui_text('label_013', **{"target['weapon']": target['weapon']}, **{"target['element']": target['element']}, **{"target['index']": target['index']}, **{"target['primary']": target['primary']}, **{"target['secondary']": target['secondary']})
                         ),
                         active_color=AMBER,
                     )
@@ -438,23 +448,23 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
 
         details = ft.Column([
             ft.Text(
-                target_error or "Quick-add targeted copies a saved target's known weapon and skills.",
+                target_error or ui_text('text_019'),
                 size=12,
                 color=ft.Colors.RED_300 if target_error else "#C7B789",
             ),
-            _section_label("Weapon type / name"),
+            _section_label(ui_text('label_014')),
             ft.ResponsiveRow([required[0]]),
             ft.Divider(height=1, color="#51432F"),
-            _section_label("Production Bonus"),
+            _section_label(ui_text('label_015')),
             ft.Row(infusion_fields, spacing=8),
             ft.Divider(height=1, color="#51432F"),
-            _section_label("Element Type & Focus"),
+            _section_label(ui_text('label_016')),
             ft.ResponsiveRow([required[1], focus_field]),
             ft.Divider(height=1, color="#51432F"),
-            _section_label("Active Skills"),
+            _section_label(ui_text('label_017')),
             ft.ResponsiveRow([required[2], required[3]]),
             ft.Divider(height=1, color="#51432F"),
-            _section_label("Reinforcement Bonus"),
+            _section_label(ui_text('label_018')),
             *reinforcement_sections,
             error,
         ], spacing=8)
@@ -482,7 +492,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                     bgcolor="#211D17",
                     border=ft.border.all(1, "#51432F"),
                     content=ft.Text(
-                        "No targeted weapons saved for this profile yet.",
+                        ui_text('text_020'),
                         color="#C7B789",
                         text_align=ft.TextAlign.CENTER,
                     ),
@@ -490,9 +500,9 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             ]
         else:
             quick_controls = [
-                _section_label("Choose a saved target"),
+                _section_label(ui_text('label_019')),
                 ft.Text(
-                    "Known weapon, element, and skills are copied. Unknown bonuses stay blank.",
+                    ui_text('text_021'),
                     size=12,
                     color="#C7B789",
                 ),
@@ -547,7 +557,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
             try:
                 target = targets[int(target_group.value)]
             except (TypeError, ValueError, IndexError):
-                quick_error.value = "Select a targeted weapon first."
+                quick_error.value = ui_text('text_022')
                 quick_error.visible = True
                 page.update()
                 return
@@ -565,7 +575,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
                     "reinforcement": [{"type": "", "rank": ""} for _ in range(5)],
                 })
             except (OSError, ValueError) as ex:
-                quick_error.value = f"Could not add weapon to Armory: {ex}"
+                quick_error.value = ui_text('error_018', ex=ex)
                 quick_error.visible = True
                 quick_add_button.disabled = False
                 page.update()
@@ -588,7 +598,7 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
         dialog = ft.AlertDialog(
             modal=True,
             bgcolor=CHARCOAL,
-            title=ft.Text("Add weapon", color=CREAM, weight=ft.FontWeight.BOLD),
+            title=ft.Text(ui_text('button_001'), color=CREAM, weight=ft.FontWeight.BOLD),
             content=ft.Container(width=560, content=scroll),
             actions=[cancel_button, quick_add_button_mode, save_button],
             actions_alignment=ft.MainAxisAlignment.END,
@@ -600,12 +610,12 @@ def armory_view(page, get_root, get_profile_id, profile_controls):
         "/armory",
         [
             ft.AppBar(
-                title=ft.Text("Armory"),
+                title=ft.Text(ui_text('text_010')),
                 center_title=True,
                 bgcolor="surfaceVariant",
                 leading=ft.IconButton(
                     ft.Icons.ARROW_BACK,
-                    tooltip="Main menu",
+                    tooltip=ui_text('tooltip_001'),
                     on_click=lambda _: page.go("/"),
                 ),
             ),

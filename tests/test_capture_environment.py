@@ -16,9 +16,41 @@ from src.skill_reroller.capture_region import select_skill_region
 from src.skill_reroller.config import COORDINATES
 from src.skill_reroller.environment_view import DelayStep, environment_view, measure_reroll_delay
 from src.skill_reroller.screen_reader import ScreenReader
+from src.skill_reroller import screen_reader
 
 
 class EnvironmentTests(unittest.TestCase):
+    def test_error_screenshot_preserves_full_frame_in_local_logs(self):
+        image = np.full((720, 1280, 3), (15, 30, 45), dtype=np.uint8)
+        with (
+            TemporaryDirectory() as temp,
+            patch.object(screen_reader, "ERROR_SCREENSHOT_DIR", Path(temp), create=True),
+            patch.object(ScreenReader, "capture_screen", return_value=image),
+            self.assertLogs(level="ERROR"),
+        ):
+            path = screen_reader.save_error_screenshot("return_to_title")
+            self.assertIsNotNone(path)
+            self.assertEqual(path.parent, Path(temp))
+            self.assertIn("return_to_title", path.name)
+            np.testing.assert_array_equal(cv2.imread(str(path)), image)
+
+    def test_failed_error_screenshot_reports_failure_without_masking_original_error(self):
+        for stage in ("capture", "write"):
+            with (
+                self.subTest(stage=stage),
+                TemporaryDirectory() as temp,
+                patch.object(screen_reader, "ERROR_SCREENSHOT_DIR", Path(temp), create=True),
+                patch.object(ScreenReader, "capture_screen") as capture,
+                patch.object(screen_reader.cv2, "imwrite", return_value=False),
+                self.assertLogs(level="ERROR") as logs,
+            ):
+                if stage == "capture":
+                    capture.side_effect = OSError("screen unavailable")
+                else:
+                    capture.return_value = np.zeros((720, 1280, 3), dtype=np.uint8)
+                self.assertIsNone(screen_reader.save_error_screenshot("capture"))
+                self.assertIn("Could not save error screenshot", "\n".join(logs.output))
+
     def test_round_trip_and_new_readers_use_global_override(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "environment.json"

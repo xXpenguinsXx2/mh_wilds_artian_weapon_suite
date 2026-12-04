@@ -64,7 +64,6 @@ class CharacterCaptureTests(unittest.TestCase):
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
                 patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
                 patch.object(GameLogic, "_check_stop_key", return_value=False),
                 patch.object(GameLogic, "_sleep_with_check", return_value=False),
             ):

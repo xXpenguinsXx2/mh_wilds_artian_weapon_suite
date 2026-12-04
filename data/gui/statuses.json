@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "statuses": {
+    "status_001": {
+      "text": "Open the skill result screen in-game before selecting or testing. No reroll inputs are sent.",
+      "source": "src/skill_reroller/environment_view.py:79"
+    },
+    "status_002": {
+      "text": "Global capture settings saved. New captures use this skill region immediately.",
+      "source": "src/skill_reroller/environment_view.py:119"
+    },
+    "status_003": {
+      "text": "Focusing the game and capturing the primary screen...",
+      "source": "src/skill_reroller/environment_view.py:136"
+    },
+    "status_004": {
+      "text": "Selection cancelled. No settings changed.",
+      "source": "src/skill_reroller/environment_view.py:149"
+    },
+    "status_005": {
+      "text": "Custom region selected. Test OCR, then Save settings to apply.",
+      "source": "src/skill_reroller/environment_view.py:152"
+    },
+    "status_006": {
+      "text": "Tested on {width} x {height}; skill crop {crop.shape[1]} x {crop.shape[0]}. Test uses the displayed settings, not necessarily the saved settings.",
+      "source": "src/skill_reroller/environment_view.py:180"
+    },
+    "status_007": {
+      "text": "Rerolling from {DELAY_TEST_START:g} s down in {DELAY_TEST_STEP:g} s steps. Press {STOP_KEY.title()} to stop after the current step.",
+      "source": "src/skill_reroller/environment_view.py:210"
+    },
+    "status_008": {
+      "text": "Skills were not revealed even at {DELAY_TEST_START:g} s. Check the skill region with Test OCR readability.",
+      "source": "src/skill_reroller/environment_view.py:241"
+    },
+    "status_009": {
+      "text": "Delay test stopped before any reroll.",
+      "source": "src/skill_reroller/environment_view.py:243"
+    },
+    "status_010": {
+      "text": "Minimum workable delay: {lowest:g} s",
+      "source": "src/skill_reroller/environment_view.py:249"
+    },
+    "status_011": {
+      "text": " (the lowest allowed value).",
+      "source": "src/skill_reroller/environment_view.py:250"
+    },
+    "status_012": {
+      "text": " Stopped early.",
+      "source": "src/skill_reroller/environment_view.py:251"
+    },
+    "status_013": {
+      "text": " Timing can vary; adding 0.5 s gives a safety margin.",
+      "source": "src/skill_reroller/environment_view.py:252"
+    },
+    "status_014": {
+      "text": "Reroll delay {found_delay['value']:g} s saved to profile {name}.",
+      "source": "src/skill_reroller/environment_view.py:279"
+    },
+    "status_015": {
+      "text": "Capturing OCR",
+      "source": "src/skill_reroller/game_logic.py:166"
+    },
+    "status_016": {
+      "text": "Validating",
+      "source": "src/skill_reroller/game_logic.py:180"
+    },
+    "status_017": {
+      "text": "Returning to Title",
+      "source": "src/skill_reroller/game_logic.py:279"
+    },
+    "status_018": {
+      "text": "The profile's saved results loaded successfully.",
+      "source": "src/skill_reroller/gui.py:433"
+    },
+    "status_019": {
+      "text": "Output folder saved.",
+      "source": "src/skill_reroller/gui.py:569"
+    },
+    "status_020": {
+      "text": "{STOP_KEY.title()} Detected. Please wait for the current capture to finish before proceeding.",
+      "source": "src/skill_reroller/gui.py:886"
+    },
+    "status_021": {
+      "text": "Saved {game.captures_saved} capture(s). Use Process Profile Captures to run OCR.",
+      "source": "src/skill_reroller/gui.py:945"
+    },
+    "status_022": {
+      "text": "Saved {path.name}. Next capture index: {index + 1}.",
+      "source": "src/skill_reroller/gui.py:1088"
+    },
+    "status_023": {
+      "text": "No PNGs found for profile {output.name}.",
+      "source": "src/skill_reroller/gui.py:1257"
+    },
+    "status_024": {
+      "text": "Removed {deleted} processed PNG(s); kept {kept} unprocessed or changed PNG(s). Results and the Skill Picture Library were kept.",
+      "source": "src/skill_reroller/gui.py:1342"
+    },
+    "status_025": {
+      "text": "PNG files kept. You can use Clean up processed PNGs later.",
+      "source": "src/skill_reroller/gui.py:1346"
+    },
+    "status_026": {
+      "text": "Select or create a character profile to enter results.",
+      "source": "src/skill_reroller/gui.py:1417"
+    },
+    "status_027": {
+      "text": "No saved result at this index.",
+      "source": "src/skill_reroller/gui.py:1427"
+    },
+    "status_028": {
+      "text": "Saved result. Change the skills only if you want to correct it.",
+      "source": "src/skill_reroller/gui.py:1431"
+    },
+    "status_029": {
+      "text": "Saved result at index {manual_index}. Use + for the next index.",
+      "source": "src/skill_reroller/gui.py:1467"
+    },
+    "status_030": {
+      "text": "Search saved results for an exact primary and/or secondary skill combination.",
+      "source": "src/skill_reroller/gui.py:1750"
+    },
+    "status_031": {
+      "text": "Index {record['index']} ({weapon} / {element}) ",
+      "source": "src/skill_reroller/gui.py:1893"
+    },
+    "status_032": {
+      "text": "saved to Targeted Weapon List.",
+      "source": "src/skill_reroller/gui.py:1894"
+    },
+    "status_033": {
+      "text": "is already in Targeted Weapon List.",
+      "source": "src/skill_reroller/gui.py:1894"
+    },
+    "status_034": {
+      "text": "No saved weapon results match these skills.",
+      "source": "src/skill_reroller/gui.py:1927"
+    },
+    "status_035": {
+      "text": "{len(matches)} matching result(s)",
+      "source": "src/skill_reroller/gui.py:1937"
+    },
+    "status_036": {
+      "text": "Added {update.added} skill pair(s) to {update.path.name}.",
+      "source": "src/skill_reroller/gui.py:2158"
+    },
+    "status_037": {
+      "text": "Local master ledger updated.",
+      "source": "src/skill_reroller/gui.py:2159"
+    },
+    "status_038": {
+      "text": "Finding profile captures...",
+      "source": "src/skill_reroller/gui.py:2216"
+    },
+    "status_039": {
+      "text": "{value:.0%} - {message}",
+      "source": "src/skill_reroller/gui.py:2223"
+    },
+    "status_040": {
+      "text": "Profile submission saved locally and ready to share.",
+      "source": "src/skill_reroller/gui.py:2263"
+    },
+    "status_041": {
+      "text": "Saved {files} in {path.parent}.",
+      "source": "src/skill_reroller/gui.py:2271"
+    },
+    "status_042": {
+      "text": "Processed {imported} pending PNG(s); skipped {skipped}.",
+      "source": "src/skill_reroller/gui.py:2280"
+    },
+    "status_043": {
+      "text": "Report stopped: {ex}",
+      "source": "src/skill_reroller/gui.py:2286"
+    },
+    "status_044": {
+      "text": "{count} screenshot(s) taken; {len(finder.candidates)} possible TP matches. Showing {finder_weapon.value} / {finder_element.value}. Selecting a result saves GP as TP minus the screenshot count.",
+      "source": "src/skill_reroller/gui.py:2533"
+    },
+    "status_045": {
+      "text": "Capturing {rolls} scouting reroll(s)...",
+      "source": "src/skill_reroller/gui.py:2592"
+    },
+    "status_046": {
+      "text": "The draft opens in your default email app. Review it and press Send there.",
+      "source": "src/skill_reroller/gui.py:2815"
+    },
+    "status_047": {
+      "text": "No feedback inbox is configured. You can still copy your comment.",
+      "source": "src/skill_reroller/gui.py:2817"
+    },
+    "status_048": {
+      "text": "Comment copied.",
+      "source": "src/skill_reroller/gui.py:2833"
+    },
+    "status_049": {
+      "text": "No default email app could open this draft. Copy your comment to send it manually.",
+      "source": "src/skill_reroller/gui.py:2844"
+    },
+    "status_050": {
+      "text": "Select one or more populated Weapon_Elements to view their rows.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:334"
+    },
+    "status_051": {
+      "text": "Showing {len(visible)} aligned rows. Unknown cells have no saved result.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:364"
+    },
+    "status_052": {
+      "text": "Enter a non-negative whole-number iterator to jump.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:404"
+    },
+    "status_053": {
+      "text": "Choose a Character Profile before jumping to an iterator.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:408"
+    },
+    "status_054": {
+      "text": "Select at least one populated Weapon_Element before jumping.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:412"
+    },
+    "status_055": {
+      "text": "That iterator is too large to jump to.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:418"
+    },
+    "status_056": {
+      "text": "Viewing iterator {state['jump']}; this view-only jump does not change GP.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:424"
+    },
+    "status_057": {
+      "text": "Choose a Character Profile above to load its saved weapon tables.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:453"
+    },
+    "status_058": {
+      "text": "This profile has no populated Weapon_Elements in its JSON results.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:509"
+    }
+  }
+}

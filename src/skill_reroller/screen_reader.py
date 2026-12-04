@@ -1,9 +1,15 @@
 import cv2
 import numpy as np
 import logging
+from datetime import datetime
+from pathlib import Path
 from PIL import ImageGrab
 from .config import COORDINATES
 from .capture_environment import load_environment
+from .ui_strings import ui_text
+
+
+ERROR_SCREENSHOT_DIR = Path(__file__).resolve().parents[2] / "data" / "logs"
 
 
 def _is_menu_image(image: np.ndarray) -> bool:
@@ -35,6 +41,34 @@ def has_default_menu_highlights(image: np.ndarray) -> bool:
     )
 
 
+def menu_cursor_text_regions(image: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Find round yellow cursor candidates and bounded text regions to their right."""
+    if not _is_menu_image(image):
+        return []
+    h, w = image.shape[:2]
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, (20, 65, 180), (44, 255, 255))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    regions = []
+    for contour in contours:
+        x, y, width, height = cv2.boundingRect(contour)
+        if not (
+            h * 0.012 <= width <= h * 0.035
+            and h * 0.012 <= height <= h * 0.035
+            and 0.75 <= width / height <= 1.33
+        ):
+            continue
+        perimeter = cv2.arcLength(contour, True)
+        if not perimeter or 4 * np.pi * cv2.contourArea(contour) / perimeter**2 < 0.60:
+            continue
+        padding = max(height, round(h * 0.012))
+        x1 = x + width + round(h * 0.008)
+        x2 = min(w, x1 + w // 4)
+        if x1 < x2:
+            regions.append((x1, max(0, y - padding), x2, min(h, y + height + padding)))
+    return sorted(regions)
+
+
 def has_return_without_saving_highlight(image: np.ndarray) -> bool:
     """Require the middle option's bright borders, with no highlight on either neighbor."""
     if not _is_menu_image(image):
@@ -57,7 +91,7 @@ class ScreenReader:
 
         if not self.skill_area:
             self.logger.error("SKILL_AREA not found in configuration.")
-            raise ValueError("Configuration error: SKILL_AREA is missing.")
+            raise ValueError(ui_text('error_187'))
         self.skill_area = (
             load_environment(self.skill_area).skill_area if skill_area is None else skill_area
         )
@@ -108,3 +142,18 @@ class ScreenReader:
             return np.zeros((1, 1, 3), dtype=np.uint8)
 
         return cropped
+
+
+def save_error_screenshot(context: str) -> Path | None:
+    logger = logging.getLogger(__name__)
+    try:
+        image = ScreenReader(skill_area=COORDINATES["SKILL_AREA"]).capture_screen()
+        ERROR_SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
+        path = ERROR_SCREENSHOT_DIR / f"{datetime.now():%Y%m%d_%H%M%S_%f}_{context}.png"
+        if not cv2.imwrite(str(path), image):
+            raise OSError(ui_text('error_188', path=path))
+    except (OSError, RuntimeError, ValueError, cv2.error):
+        logger.exception("Could not save error screenshot for %s", context)
+        return None
+    logger.error("Error screenshot saved to %s", path)
+    return path

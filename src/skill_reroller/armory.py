@@ -6,6 +6,7 @@ from typing import TypedDict
 
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .profiles import Profile
+from .ui_strings import ui_text
 
 
 class Acquisition(TypedDict, total=False):
@@ -19,12 +20,12 @@ class Acquisition(TypedDict, total=False):
 
 
 REQUIRED_FIELDS = (
-    ("weapon", "Weapon type", WEAPONS),
-    ("element", "Element / status", ELEMENTS),
-    ("primary", "Primary skill", SERIES_SKILLS),
-    ("secondary", "Secondary skill", GROUP_SKILLS),
+    ("weapon", ui_text("label_001"), WEAPONS),
+    ("element", ui_text("label_002"), ELEMENTS),
+    ("primary", ui_text("label_003"), SERIES_SKILLS),
+    ("secondary", ui_text("label_004"), GROUP_SKILLS),
 )
-BONUS_GROUPS = (("infusion", "Infusion", 3), ("reinforcement", "Reinforcement", 5))
+BONUS_GROUPS = (("infusion", ui_text("label_005"), 3), ("reinforcement", ui_text("label_006"), 5))
 INFUSION_TYPES = ("Attack", "Affinity", "Element")
 FOCUS_TYPES = INFUSION_TYPES
 REINFORCEMENT_TYPES = ("Attack", "Affinity", "Element", "Sharpness/Ammo Boost")
@@ -34,47 +35,47 @@ _write_lock = Lock()
 
 def _validate_weapon(entry: Acquisition, schema_version: int = 1, strict: bool = False) -> None:
     if not isinstance(entry, dict):
-        raise ValueError("Invalid Armory weapon fields.")
+        raise ValueError(ui_text('error_001'))
     allowed = {"weapon", "element", "primary", "secondary", "infusion", "reinforcement", "focus"}
     if not {"weapon", "element", "primary", "secondary", "infusion", "reinforcement"} <= set(entry):
-        raise ValueError("Invalid Armory weapon fields.")
+        raise ValueError(ui_text('error_001'))
     if set(entry) - allowed:
-        raise ValueError("Invalid Armory weapon fields.")
+        raise ValueError(ui_text('error_001'))
     for key, label, options in REQUIRED_FIELDS:
         value = entry[key]
         if not isinstance(value, str) or value not in options:
-            raise ValueError(f"{label} must be selected from the catalog.")
+            raise ValueError(ui_text('error_002', label=label))
     infusions = entry["infusion"]
     if not isinstance(infusions, list) or len(infusions) != 3:
-        raise ValueError("Infusion bonuses must have 3 text slots.")
+        raise ValueError(ui_text('error_003'))
     if any(not isinstance(value, str) for value in infusions):
-        raise ValueError("Infusion bonuses must have 3 text slots.")
+        raise ValueError(ui_text('error_003'))
     if strict and any(value and value not in INFUSION_TYPES for value in infusions):
-        raise ValueError("Infusion must be Attack, Affinity, or Element.")
+        raise ValueError(ui_text('error_004'))
 
     if "focus" in entry:
         focus = entry["focus"]
         if not isinstance(focus, str) or (focus and focus not in FOCUS_TYPES):
-            raise ValueError("Focus must be Attack, Affinity, or Element.")
+            raise ValueError(ui_text('error_005'))
 
     reinforcements = entry["reinforcement"]
     if not isinstance(reinforcements, list) or len(reinforcements) != 5:
-        raise ValueError("Reinforcement bonuses must have 5 text slots.")
+        raise ValueError(ui_text('error_006'))
     if any(not isinstance(value, (str, dict)) for value in reinforcements):
-        raise ValueError("Reinforcement bonuses must have 5 text slots.")
+        raise ValueError(ui_text('error_006'))
     if all(isinstance(value, str) for value in reinforcements):
         return
     for index, value in enumerate(reinforcements, 1):
         if isinstance(value, str):
             continue
         if not isinstance(value, dict):
-            raise ValueError("Reinforcement bonuses must use text or type/rank rows.")
+            raise ValueError(ui_text('error_007'))
         if set(value) != {"type", "rank"}:
-            raise ValueError(f"Reinforcement {index} must contain type and rank.")
+            raise ValueError(ui_text('error_008', index=index))
         bonus_type = value["type"]
         rank = value["rank"]
         if bonus_type not in ("", *REINFORCEMENT_TYPES):
-            raise ValueError(f"Reinforcement {index} type is invalid.")
+            raise ValueError(ui_text('error_009', index=index))
         if isinstance(rank, str):
             if rank:
                 try:
@@ -82,16 +83,16 @@ def _validate_weapon(entry: Acquisition, schema_version: int = 1, strict: bool =
                 except (TypeError, ValueError):
                     rank = 0
         if rank not in ("", *REINFORCEMENT_RANKS):
-            raise ValueError(f"Reinforcement {index} rank is invalid.")
+            raise ValueError(ui_text('error_010', index=index))
         if bool(bonus_type) != bool(rank):
-            raise ValueError(f"Reinforcement {index} requires both type and rank.")
+            raise ValueError(ui_text('error_011', index=index))
 
 
 def _unique_object(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"Duplicate JSON field: {key}")
+            raise ValueError(ui_text('error_012', key=key))
         result[key] = value
     return result
 
@@ -117,12 +118,12 @@ class ArmoryStore:
                 or data["profile"] != self.profile_id
                 or not isinstance(data["weapons"], list)
             ):
-                raise ValueError("Invalid Armory metadata.")
+                raise ValueError(ui_text('error_013'))
             for entry in data["weapons"]:
                 _validate_weapon(entry, schema_version=data["schema_version"])
             return data["weapons"]
         except (ValueError, RecursionError) as ex:
-            raise ValueError(f"Invalid Armory file {self.path}: {ex}") from ex
+            raise ValueError(ui_text('error_014', **{'self.path': self.path}, ex=ex)) from ex
 
     def add(self, entry: Acquisition) -> list[Acquisition]:
         is_typed = "focus" in entry or any(isinstance(value, dict) for value in entry.get("reinforcement", []))

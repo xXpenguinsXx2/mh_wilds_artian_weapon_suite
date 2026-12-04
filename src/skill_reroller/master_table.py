@@ -31,6 +31,7 @@ import pyarrow.parquet as pq
 
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .profile_report import UNKNOWN, WINDOW, build_profile_ledger, window_hashes, write_ledger
+from .ui_strings import ui_text
 
 # Linked submissions may disagree on at most one cell per this many agreeing cells
 # (OCR mistakes); every disagreement is flagged and the master value is kept.
@@ -92,7 +93,7 @@ def read_profile_cells(path: Path) -> dict[Cell, Pair]:
 
 def _table_cells(table: pa.Table, name: str) -> dict[Cell, Pair]:
     if "Iterator" not in table.column_names:
-        raise ValueError(f"{name} has no Iterator column.")
+        raise ValueError(ui_text('error_147', name=name))
     indices = table["Iterator"].to_pylist()
     names = set(table.column_names)
     cells: dict[Cell, Pair] = {}
@@ -106,7 +107,7 @@ def _table_cells(table: pa.Table, name: str) -> dict[Cell, Pair]:
             if primary in (None, UNKNOWN) or secondary in (None, UNKNOWN):
                 continue
             if type(iterator) is not int or primary not in SERIES_SKILLS or secondary not in GROUP_SKILLS:
-                raise ValueError(f"Invalid cell in {name}: {column} at {iterator}.")
+                raise ValueError(ui_text('error_148', name=name, column=column, iterator=iterator))
             cells[(column, iterator)] = (primary, secondary)
     return cells
 
@@ -224,9 +225,9 @@ class MasterUpdate:
 
     def apply(self) -> None:
         if self.table is None:
-            raise ValueError("There is no linked update to save.")
+            raise ValueError(ui_text('error_149'))
         if self.path.read_bytes() != self.original:
-            raise ValueError("The master changed after this preview. Check the link again.")
+            raise ValueError(ui_text('error_150'))
         _write_atomic(
             self.path.parent, f"{self.path.stem}.previous.parquet",
             lambda temp: temp.write_bytes(self.original),
@@ -237,15 +238,15 @@ class MasterUpdate:
 def preview_master_update(root: Path, master_path: Path) -> MasterUpdate:
     """Align the current profile to the existing master without writing either ledger."""
     if not master_path.is_file():
-        raise ValueError(f"Master ledger not found: {master_path}")
+        raise ValueError(ui_text('error_151', master_path=master_path))
     original = master_path.read_bytes()
     table = pq.read_table(pa.BufferReader(original))
     master = _table_cells(table, master_path.name)
     indices = table["Iterator"].to_pylist()
     if any(type(i) is not int or i < 1 for i in indices) or len(set(indices)) != len(indices):
-        raise ValueError(f"{master_path.name} contains invalid or duplicate iterators.")
+        raise ValueError(ui_text('error_152', **{'master_path.name': master_path.name}))
     if not master:
-        raise ValueError("The master ledger has no known results to link against.")
+        raise ValueError(ui_text('error_153'))
     fragment = _table_cells(build_profile_ledger(root), root.name)
     status, alignment = align(fragment, master)
     if status != "linked" or alignment is None:
@@ -300,7 +301,7 @@ class MasterStore:
         profile_id = str(UUID(profile_id))
         cells = read_profile_cells(profile_parquet)
         if not cells:
-            raise ValueError("The profile parquet has no known results to submit.")
+            raise ValueError(ui_text('error_154'))
         self.submissions.mkdir(parents=True, exist_ok=True)
         return _write_atomic(
             self.submissions, f"{profile_id}.parquet",
@@ -318,7 +319,7 @@ class MasterStore:
             for value in data.values()
         ):
             raise ValueError(
-                "approved_links.json must map profile UUIDs to anchors copied from master_review.json."
+                ui_text('error_155')
             )
         return data
 
@@ -329,7 +330,7 @@ class MasterStore:
         queued = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
         entry = next((item for item in queued if item.get("profile_id") == profile_id), None)
         if entry is None or not entry.get("anchor"):
-            raise ValueError("That profile is not waiting for review. Compile the master first.")
+            raise ValueError(ui_text('error_156'))
         approvals = self.approvals()
         approvals[profile_id] = entry["anchor"]
         return _write_json(self.folder, "approved_links.json", approvals)
@@ -352,7 +353,7 @@ class MasterStore:
         }
         fragments = {profile_id: cells for profile_id, cells in fragments.items() if cells}
         if not fragments:
-            raise ValueError("No profile submissions in the master folder yet.")
+            raise ValueError(ui_text('error_157'))
         approvals = self.approvals()
 
         order = sorted(fragments, key=lambda profile_id: (-len(fragments[profile_id]), profile_id))

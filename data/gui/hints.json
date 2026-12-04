@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "hints": {
+    "hint_001": {
+      "text": "Defaults to [output folder]/master",
+      "source": "src/skill_reroller/gui.py:2324"
+    },
+    "hint_002": {
+      "text": "Enter a non-negative count",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:115"
+    }
+  }
+}

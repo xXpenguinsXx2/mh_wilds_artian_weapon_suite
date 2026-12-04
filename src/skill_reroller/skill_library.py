@@ -17,6 +17,7 @@ import numpy as np
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .utils import calculate_similarity
 from .weapon_results import WeaponResults
+from .ui_strings import ui_text
 
 
 LIBRARY_FILE_NAME = "skill_picture_library.json"
@@ -31,7 +32,7 @@ def validate_png(data: bytes, digest: str) -> None:
         or not data.startswith(b"\x89PNG\r\n\x1a\n")
         or cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_UNCHANGED) is None
     ):
-        raise ValueError(f"Invalid PNG or SHA-256 mismatch: {digest}")
+        raise ValueError(ui_text('error_189', digest=digest))
 
 
 def _normalize(text: str) -> str:
@@ -88,12 +89,12 @@ class SkillPictureLibrary:
                 or not isinstance(data.get("declined", []), list)
                 or not isinstance(data.get("migrated_archives", {}), dict)
             ):
-                raise ValueError("Invalid library metadata.")
+                raise ValueError(ui_text('error_190'))
             for item in data["pictures"]:
                 picture = self._read_picture(item)
                 pair = (picture.primary, picture.secondary)
                 if pair in self.pictures:
-                    raise ValueError(f"Duplicate picture for {pair[0]} + {pair[1]}.")
+                    raise ValueError(ui_text('error_191', **{'pair[0]': pair[0]}, **{'pair[1]': pair[1]}))
                 self.pictures[pair] = picture
             for item in data.get("declined", []):
                 if (
@@ -103,16 +104,16 @@ class SkillPictureLibrary:
                     or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
                     or type(item["score"]) not in (int, float) or not 0 <= item["score"] <= 1
                 ):
-                    raise ValueError("Invalid declined picture entry.")
+                    raise ValueError(ui_text('error_192'))
                 self.declined.setdefault(
                     (item["primary"], item["secondary"]), {},
                 )[item["sha256"]] = float(item["score"])
             for name, stamp in data.get("migrated_archives", {}).items():
                 if not isinstance(name, str) or not isinstance(stamp, str):
-                    raise ValueError("Invalid migrated archive entry.")
+                    raise ValueError(ui_text('error_193'))
                 self.migrated_archives[name] = stamp
         except (ValueError, TypeError, KeyError, binascii.Error) as ex:
-            raise ValueError(f"Invalid skill picture library {self.path}: {ex}") from ex
+            raise ValueError(ui_text('error_194', **{'self.path': self.path}, ex=ex)) from ex
 
     @staticmethod
     def _read_picture(item) -> SkillPicture:
@@ -121,19 +122,19 @@ class SkillPictureLibrary:
             "primary_score", "secondary_score", "source", "origin",
         }
         if not isinstance(item, dict) or set(item) != fields:
-            raise ValueError("Invalid picture entry.")
+            raise ValueError(ui_text('error_195'))
         if item["primary"] not in SERIES_SKILLS or item["secondary"] not in GROUP_SKILLS:
-            raise ValueError("Picture entry has an unknown skill.")
+            raise ValueError(ui_text('error_196'))
         if item["source"] not in SOURCES or not isinstance(item["origin"], str):
-            raise ValueError("Invalid picture source.")
+            raise ValueError(ui_text('error_197'))
         scores = (item["primary_score"], item["secondary_score"])
         if (scores[0] is None) != (scores[1] is None) or any(
             score is not None and (type(score) not in (int, float) or not 0 <= score <= 1)
             for score in scores
         ):
-            raise ValueError("Invalid picture scores.")
+            raise ValueError(ui_text('error_198'))
         if not isinstance(item["png_base64"], str) or not isinstance(item["sha256"], str):
-            raise ValueError("Invalid picture encoding.")
+            raise ValueError(ui_text('error_199'))
         png = base64.b64decode(item["png_base64"], validate=True)
         validate_png(png, item["sha256"])
         return SkillPicture(
@@ -149,7 +150,7 @@ class SkillPictureLibrary:
     def offer(self, picture: SkillPicture) -> str:
         """Add a missing pair, or report whether this picture reads better than the reference."""
         if picture.primary not in SERIES_SKILLS or picture.secondary not in GROUP_SKILLS:
-            raise ValueError("Library pictures need a valid Primary and Secondary skill.")
+            raise ValueError(ui_text('error_200'))
         validate_png(picture.png, picture.sha256)
         pair = (picture.primary, picture.secondary)
         current = self.pictures.get(pair)
@@ -187,7 +188,7 @@ class SkillPictureLibrary:
 
     def decline(self, picture: SkillPicture) -> None:
         if picture.score is None:
-            raise ValueError("Only scored pictures can be declined.")
+            raise ValueError(ui_text('error_201'))
         self.declined.setdefault((picture.primary, picture.secondary), {})[picture.sha256] = picture.score
         self.dirty = True
 
@@ -270,7 +271,7 @@ class SkillPictureLibrary:
 
     def save(self) -> None:
         if self.path == MASTER_PICTURE_LIBRARY:
-            raise ValueError("The mastered skill picture library is read-only.")
+            raise ValueError(ui_text('error_202'))
         if not self.dirty:
             return
         self.root.mkdir(parents=True, exist_ok=True)
@@ -285,14 +286,14 @@ class SkillPictureLibrary:
                 json.dump(payload, file, indent=2, ensure_ascii=False)
                 file.write("\n")
             if json.loads(temporary.read_text(encoding="utf-8")) != payload:
-                raise OSError("Skill picture library write verification failed.")
+                raise OSError(ui_text('error_203'))
             temporary.replace(self.path)
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
         self.dirty = False
         if SkillPictureLibrary(self.root).pictures != self.pictures:
-            raise OSError("Saved skill picture library verification failed.")
+            raise OSError(ui_text('error_204'))
 
 
 def keep_best_candidate(

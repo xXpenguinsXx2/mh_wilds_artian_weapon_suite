@@ -15,8 +15,10 @@ build/
 # Generated releases
 /dist/
 
-# Local data: only the approved master ledger and bundled landscapes are tracked
+# Local data: approved master ledger, bundled landscapes, and GUI strings are tracked
 /data/*
+!/data/gui/
+!/data/gui/*.json
 !/data/master_gl.parquet
 !/data/backgrounds/
 /data/backgrounds/*

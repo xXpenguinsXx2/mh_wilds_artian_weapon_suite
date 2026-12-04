@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 from .config import ELEMENTS, WEAPONS
 from .skill_library import SkillPictureLibrary, validate_png as _validate_png
 from .weapon_results import WeaponResults
+from .ui_strings import ui_text
 
 
 class ImageArchive:
@@ -20,7 +21,7 @@ class ImageArchive:
             not re.fullmatch(r"[0-9a-f]{6}", root.name)
             or weapon not in WEAPONS or element not in ELEMENTS
         ):
-            raise ValueError("Invalid image archive profile, weapon, or element.")
+            raise ValueError(ui_text('error_117'))
         self.root, self.weapon, self.element = root, weapon, element
         safe_element = element.replace(" / ", " - ")
         filename = f"{root.name}_{weapon}_{safe_element}_images.json"
@@ -30,7 +31,7 @@ class ImageArchive:
         if self.path.exists():
             if any(path.read_bytes() != self.path.read_bytes() for path in existing_paths):
                 raise ValueError(
-                    f"Conflicting image archives exist at {self.path} and a previous location."
+                    ui_text('error_118', **{'self.path': self.path})
                 )
             source_path = self.path
             duplicate_paths = existing_paths
@@ -51,15 +52,15 @@ class ImageArchive:
                     or data.get("weapon") != weapon or data.get("element") != element
                     or not isinstance(data.get("images"), dict)
                 ):
-                    raise ValueError("Invalid image archive metadata.")
+                    raise ValueError(ui_text('error_119'))
                 for digest, image in data["images"].items():
                     if not isinstance(image, dict) or set(image) != {"png_base64"}:
-                        raise ValueError("Invalid image archive entry.")
+                        raise ValueError(ui_text('error_120'))
                     self.images[digest] = image["png_base64"]
                     self.get(digest)
                 self._finish_storage_migration(source_path, duplicate_paths)
             except (ValueError, TypeError, binascii.Error) as ex:
-                raise ValueError(f"Invalid image archive {source_path}: {ex}") from ex
+                raise ValueError(ui_text('error_121', source_path=source_path, ex=ex)) from ex
 
     def _finish_storage_migration(
         self, source_path: Path, duplicate_paths: list[Path],
@@ -69,7 +70,7 @@ class ImageArchive:
             if self.path.exists():
                 if source_path.read_bytes() != self.path.read_bytes():
                     raise ValueError(
-                        f"Conflicting image archives exist at {self.path} and {source_path}."
+                        ui_text('error_122', **{'self.path': self.path}, source_path=source_path)
                     )
                 source_path.unlink()
             else:
@@ -77,20 +78,20 @@ class ImageArchive:
         for duplicate_path in duplicate_paths:
             if self.path.read_bytes() != duplicate_path.read_bytes():
                 raise ValueError(
-                    f"Conflicting image archives exist at {self.path} and {duplicate_path}."
+                    ui_text('error_123', **{'self.path': self.path}, duplicate_path=duplicate_path)
                 )
             duplicate_path.unlink()
 
     def get(self, digest: str) -> bytes:
         encoded = self.images.get(digest)
         if encoded is None:
-            raise FileNotFoundError(f"No archived PNG for SHA-256 {digest} in {self.path.name}.")
+            raise FileNotFoundError(ui_text('error_124', digest=digest, **{'self.path.name': self.path.name}))
         if not isinstance(encoded, str):
-            raise ValueError("Archived PNG must be a Base64 string.")
+            raise ValueError(ui_text('error_125'))
         try:
             data = base64.b64decode(encoded, validate=True)
         except (ValueError, binascii.Error) as ex:
-            raise ValueError(f"Invalid archived PNG encoding: {digest}") from ex
+            raise ValueError(ui_text('error_126', digest=digest)) from ex
         _validate_png(data, digest)
         return data
 
@@ -120,7 +121,7 @@ class ImageArchive:
                 if verified["images"] != {
                     digest: {"png_base64": value} for digest, value in self.images.items()
                 }:
-                    raise OSError("Image archive write verification failed.")
+                    raise OSError(ui_text('error_127'))
                 temporary.replace(self.path)
             finally:
                 if temporary is not None:
@@ -128,7 +129,7 @@ class ImageArchive:
             self.dirty = False
         verified = ImageArchive(self.root, self.weapon, self.element)
         if verified.images != self.images:
-            raise OSError("Saved image archive verification failed.")
+            raise OSError(ui_text('error_128'))
 
 
 @dataclass(frozen=True)
@@ -151,7 +152,7 @@ class CapturePreview:
 
 def capture_pngs(root: Path, weapon: str, element: str) -> list[Path]:
     if not re.fullmatch(r"[0-9a-f]{6}", root.name) or weapon not in WEAPONS or element not in ELEMENTS:
-        raise ValueError("Invalid PNG cleanup scope.")
+        raise ValueError(ui_text('error_129'))
     folder = root / weapon / element.replace(" / ", " - ")
     if not folder.is_dir():
         return []
@@ -233,17 +234,17 @@ def cleanup_archived_captures(captures: list[ArchivedCapture]) -> int:
                 != (capture.root / capture.weapon / capture.element.replace(" / ", " - ")).resolve()
                 or capture.path.relative_to(capture.root).as_posix().casefold() != capture.key
             ):
-                raise ValueError(f"Cleanup source or saved result changed: {capture.path}")
+                raise ValueError(ui_text('error_130', **{'capture.path': capture.path}))
             if library.get(capture.primary, capture.secondary) is None:
                 raise ValueError(
-                    f"No Skill Picture Library reference for {capture.primary} + {capture.secondary}."
+                    ui_text('error_131', **{'capture.primary': capture.primary}, **{'capture.secondary': capture.secondary})
                 )
             if hashlib.sha256(capture.path.read_bytes()).hexdigest() != capture.sha256:
-                raise ValueError(f"PNG changed after cleanup was offered: {capture.path}")
+                raise ValueError(ui_text('error_132', **{'capture.path': capture.path}))
             capture.path.unlink()
             deleted += 1
     except (OSError, ValueError) as ex:
-        raise RuntimeError(f"Cleanup stopped after removing {deleted} PNG(s): {ex}") from ex
+        raise RuntimeError(ui_text('error_133', deleted=deleted, ex=ex)) from ex
     return deleted
 
 
@@ -253,12 +254,12 @@ def read_capture_image(
     """Exact PNG from disk or a legacy archive, else the library reference for the skill pair."""
     parts = key.split("/")
     if len(parts) != 3 or parts[-1] in (".", "..") or "\\" in key or ":" in key:
-        raise ValueError("Invalid capture image path.")
+        raise ValueError(ui_text('error_134'))
     weapon, safe_element, _ = parts
     weapon = next((name for name in WEAPONS if name.casefold() == weapon), None)
     element = next((name for name in ELEMENTS if name.replace(" / ", " - ").casefold() == safe_element), None)
     if weapon is None or element is None:
-        raise ValueError("Invalid capture image scope.")
+        raise ValueError(ui_text('error_135'))
     if digest:
         path = root.joinpath(*parts)
         changed = False
@@ -274,11 +275,11 @@ def read_capture_image(
         if digest in archive.images:
             return CapturePreview(archive.get(digest), True)
         if changed:
-            raise ValueError("Screenshot has changed since it was recorded; preview blocked.")
+            raise ValueError(ui_text('error_136'))
     if primary is not None and secondary is not None:
         picture = _profile_library(root).get(primary, secondary)
         if picture is not None:
             return CapturePreview(picture.png, picture.sha256 == digest)
     if not digest:
-        raise FileNotFoundError("This result was entered by hand and has no screenshot or library picture.")
-    raise FileNotFoundError(f"Screenshot is missing and no archived or library picture exists: {key}")
+        raise FileNotFoundError(ui_text('error_137'))
+    raise FileNotFoundError(ui_text('error_138', key=key))

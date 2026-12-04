@@ -1,0 +1,289 @@
+{
+  "schema_version": 1,
+  "buttons": {
+    "button_001": {
+      "text": "Add weapon",
+      "source": "src/skill_reroller/armory_view.py:115"
+    },
+    "button_002": {
+      "text": "All weapons",
+      "source": "src/skill_reroller/armory_view.py:159"
+    },
+    "button_003": {
+      "text": "Save weapon",
+      "source": "src/skill_reroller/armory_view.py:401"
+    },
+    "button_004": {
+      "text": "Cancel",
+      "source": "src/skill_reroller/armory_view.py:407"
+    },
+    "button_005": {
+      "text": "Add to Armory",
+      "source": "src/skill_reroller/armory_view.py:409"
+    },
+    "button_006": {
+      "text": "Quick-add targeted",
+      "source": "src/skill_reroller/armory_view.py:416"
+    },
+    "button_007": {
+      "text": "Manual entry",
+      "source": "src/skill_reroller/armory_view.py:419"
+    },
+    "button_008": {
+      "text": "Save minimum delay to profile",
+      "source": "src/skill_reroller/environment_view.py:207"
+    },
+    "button_009": {
+      "text": "Save {lowest:g} s to profile",
+      "source": "src/skill_reroller/environment_view.py:255"
+    },
+    "button_010": {
+      "text": "Run delay test",
+      "source": "src/skill_reroller/environment_view.py:284"
+    },
+    "button_011": {
+      "text": "Select custom region",
+      "source": "src/skill_reroller/environment_view.py:294"
+    },
+    "button_012": {
+      "text": "Test OCR readability",
+      "source": "src/skill_reroller/environment_view.py:295"
+    },
+    "button_013": {
+      "text": "Save settings",
+      "source": "src/skill_reroller/environment_view.py:296"
+    },
+    "button_014": {
+      "text": "Cancel",
+      "source": "src/skill_reroller/gui.py:319"
+    },
+    "button_015": {
+      "text": "Create profile",
+      "source": "src/skill_reroller/gui.py:320"
+    },
+    "button_016": {
+      "text": "Capture Rerolls",
+      "source": "src/skill_reroller/gui.py:500"
+    },
+    "button_017": {
+      "text": "Confirm no reroll and resume",
+      "source": "src/skill_reroller/gui.py:803"
+    },
+    "button_018": {
+      "text": "Start capture anyway",
+      "source": "src/skill_reroller/gui.py:831"
+    },
+    "button_019": {
+      "text": "Stop capture: {STOP_KEY.title()}",
+      "source": "src/skill_reroller/gui.py:861"
+    },
+    "button_020": {
+      "text": "Stopping after current capture...",
+      "source": "src/skill_reroller/gui.py:883"
+    },
+    "button_021": {
+      "text": "resume capture",
+      "source": "src/skill_reroller/gui.py:980"
+    },
+    "button_022": {
+      "text": "Returning to title...",
+      "source": "src/skill_reroller/gui.py:1013"
+    },
+    "button_023": {
+      "text": "Return to Title (no save)",
+      "source": "src/skill_reroller/gui.py:1031"
+    },
+    "button_024": {
+      "text": "Capturing...",
+      "source": "src/skill_reroller/gui.py:1075"
+    },
+    "button_025": {
+      "text": "Manual Capture",
+      "source": "src/skill_reroller/gui.py:1094"
+    },
+    "button_026": {
+      "text": "Skip image",
+      "source": "src/skill_reroller/gui.py:1185"
+    },
+    "button_027": {
+      "text": "Confirm skills",
+      "source": "src/skill_reroller/gui.py:1186"
+    },
+    "button_028": {
+      "text": "Keep current",
+      "source": "src/skill_reroller/gui.py:1245"
+    },
+    "button_029": {
+      "text": "Use new screenshot",
+      "source": "src/skill_reroller/gui.py:1246"
+    },
+    "button_030": {
+      "text": "Delete PNGs",
+      "source": "src/skill_reroller/gui.py:1266"
+    },
+    "button_031": {
+      "text": "Verify PNG backups",
+      "source": "src/skill_reroller/gui.py:1329"
+    },
+    "button_032": {
+      "text": "Clean up processed PNGs",
+      "source": "src/skill_reroller/gui.py:1381"
+    },
+    "button_033": {
+      "text": "Process Captured Images",
+      "source": "src/skill_reroller/gui.py:1387"
+    },
+    "button_034": {
+      "text": "Save result",
+      "source": "src/skill_reroller/gui.py:1414"
+    },
+    "button_035": {
+      "text": "Update saved result",
+      "source": "src/skill_reroller/gui.py:1430"
+    },
+    "button_036": {
+      "text": "Help",
+      "source": "src/skill_reroller/gui.py:1665"
+    },
+    "button_037": {
+      "text": "Gog/Artian Reinforcements",
+      "source": "src/skill_reroller/gui.py:1708"
+    },
+    "button_038": {
+      "text": "Close",
+      "source": "src/skill_reroller/gui.py:1873"
+    },
+    "button_039": {
+      "text": "Add to Targeted Weapon List",
+      "source": "src/skill_reroller/gui.py:1964"
+    },
+    "button_040": {
+      "text": "Preview",
+      "source": "src/skill_reroller/gui.py:1974"
+    },
+    "button_041": {
+      "text": "Find weapons",
+      "source": "src/skill_reroller/gui.py:2001"
+    },
+    "button_042": {
+      "text": "Add combination",
+      "source": "src/skill_reroller/gui.py:2007"
+    },
+    "button_043": {
+      "text": "Keep JSON files active",
+      "source": "src/skill_reroller/gui.py:2142"
+    },
+    "button_044": {
+      "text": "Archive compiled JSON files",
+      "source": "src/skill_reroller/gui.py:2143"
+    },
+    "button_045": {
+      "text": "Update master ledger",
+      "source": "src/skill_reroller/gui.py:2184"
+    },
+    "button_046": {
+      "text": "Process selected PNG's",
+      "source": "src/skill_reroller/gui.py:2307"
+    },
+    "button_047": {
+      "text": "Generate report",
+      "source": "src/skill_reroller/gui.py:2314"
+    },
+    "button_048": {
+      "text": "Compile profile data",
+      "source": "src/skill_reroller/gui.py:2319"
+    },
+    "button_049": {
+      "text": "Prepare submission",
+      "source": "src/skill_reroller/gui.py:2329"
+    },
+    "button_050": {
+      "text": "Link profile to master",
+      "source": "src/skill_reroller/gui.py:2334"
+    },
+    "button_051": {
+      "text": "TP: {current} | Starting GP: {finder.starting_count(current)}\nCurrent: {current_text}\nNext ({current + 1}): {next_text}",
+      "source": "src/skill_reroller/gui.py:2551"
+    },
+    "button_052": {
+      "text": "\nUncertain: {unknown} observation(s) lack recorded/confirmed data",
+      "source": "src/skill_reroller/gui.py:2554"
+    },
+    "button_053": {
+      "text": "Capture 5 Re-Rolls",
+      "source": "src/skill_reroller/gui.py:2653"
+    },
+    "button_054": {
+      "text": "Manual Re-Roll",
+      "source": "src/skill_reroller/gui.py:2655"
+    },
+    "button_055": {
+      "text": "Check master ledger",
+      "source": "src/skill_reroller/gui.py:2656"
+    },
+    "button_056": {
+      "text": "Reset finder session",
+      "source": "src/skill_reroller/gui.py:2657"
+    },
+    "button_057": {
+      "text": "Copy comment",
+      "source": "src/skill_reroller/gui.py:2855"
+    },
+    "button_058": {
+      "text": "Open email draft",
+      "source": "src/skill_reroller/gui.py:2856"
+    },
+    "button_059": {
+      "text": "Save output folder",
+      "source": "src/skill_reroller/gui.py:2976"
+    },
+    "button_060": {
+      "text": "Search saved weapons",
+      "source": "src/skill_reroller/gui.py:3084"
+    },
+    "button_061": {
+      "text": "Previous page",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:120"
+    },
+    "button_062": {
+      "text": "Next page",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:121"
+    },
+    "button_063": {
+      "text": "Cancel",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:176"
+    },
+    "button_064": {
+      "text": "Add weapon",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:177"
+    },
+    "button_065": {
+      "text": "Select all",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:558"
+    },
+    "button_066": {
+      "text": "Clear all",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:559"
+    },
+    "button_067": {
+      "text": "Go to saved position",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:574"
+    },
+    "button_068": {
+      "text": "Reset pan",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:575"
+    },
+    "button_069": {
+      "text": "Jump to iterator",
+      "source": "src/skill_reroller/weapon_table_visualizer.py:581"
+    },
+    "button_070": {
+      "text": "-",
+      "source": "src/skill_reroller/gui.py:1416"
+    },
+    "button_071": {
+      "text": "+",
+      "source": "src/skill_reroller/gui.py:1423"
+    }
+  }
+}

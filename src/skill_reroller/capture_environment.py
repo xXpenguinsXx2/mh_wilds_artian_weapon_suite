@@ -3,6 +3,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from .ui_strings import ui_text
 
 
 ENVIRONMENT_FILE = Path(__file__).with_name("capture_environment.json")
@@ -19,14 +20,14 @@ class CaptureEnvironment:
 
     def __post_init__(self):
         if self.preset not in (*SKILL_PRESETS, "Custom"):
-            raise ValueError("Select 1080p, 1440p, or Custom.")
+            raise ValueError(ui_text('error_040'))
         if (
             len(self.skill_area) != 4
             or any(type(value) not in (int, float) or not math.isfinite(value) for value in self.skill_area)
             or not 0 <= self.skill_area[0] < self.skill_area[2] <= 1
             or not 0 <= self.skill_area[1] < self.skill_area[3] <= 1
         ):
-            raise ValueError("Skill rectangle must be ordered, nonempty normalized coordinates between 0 and 1.")
+            raise ValueError(ui_text('error_041'))
 
 
 def load_environment(default_area: tuple, path: Path | None = None) -> CaptureEnvironment:
@@ -36,10 +37,10 @@ def load_environment(default_area: tuple, path: Path | None = None) -> CaptureEn
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or type(data.get("schema_version")) is not int or data["schema_version"] != 1:
-            raise ValueError("Invalid environment settings version.")
+            raise ValueError(ui_text('error_042'))
         return CaptureEnvironment(data["preset"], tuple(data["skill_area"]))
     except (ValueError, KeyError, TypeError) as ex:
-        raise ValueError(f"Invalid capture environment: {path}: {ex}") from ex
+        raise ValueError(ui_text('error_043', path=path, ex=ex)) from ex
 
 
 def save_environment(settings: CaptureEnvironment, path: Path | None = None) -> None:

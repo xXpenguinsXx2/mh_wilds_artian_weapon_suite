@@ -48,7 +48,6 @@ class CaptureTimingTests(unittest.TestCase):
                         patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                         patch("src.skill_reroller.game_logic.InputManager") as inputs,
                         patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-                        patch.object(GameLogic, "_calculate_available_attempts", return_value=attempts),
                         patch("src.skill_reroller.game_logic.time.time", side_effect=lambda: clock[0]),
                         patch("src.skill_reroller.game_logic.time.sleep", side_effect=sleep),
                         patch("src.skill_reroller.game_logic.keyboard.is_pressed", side_effect=lambda key: pressed[0]),
@@ -77,7 +76,6 @@ class CaptureTimingTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.OCRHandler"),
             patch("src.skill_reroller.game_logic.InputManager") as inputs,
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-            patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
             patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=True),
         ):
             game = GameLogic(
@@ -98,7 +96,6 @@ class CaptureTimingTests(unittest.TestCase):
                     patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                     patch("src.skill_reroller.game_logic.InputManager") as inputs,
                     patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-                    patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
                     patch.object(GameLogic, "_check_stop_key", return_value=False),
                     patch.object(GameLogic, "_sleep_with_check", return_value=False),
                 ):
@@ -121,23 +118,96 @@ class CaptureTimingTests(unittest.TestCase):
                     self.assertEqual(inputs.return_value.select_no_and_confirm.call_count, 0 if stop_on_match else 2)
                     self.assertEqual(inputs.return_value.return_to_title.call_count, 0 if stop_on_match else 1)
 
-    def test_failed_material_ocr_uses_weapon_element_folder(self):
-        with TemporaryDirectory() as temp:
+    def test_requested_count_runs_without_reading_materials(self):
+        image = np.zeros((90, 512, 3), dtype=np.uint8)
+        with (
+            TemporaryDirectory() as temp,
+            patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
+            patch("src.skill_reroller.game_logic.InputManager") as inputs,
+            patch("src.skill_reroller.game_logic.ScreenReader") as reader,
+            patch.object(GameLogic, "_check_stop_key", return_value=False),
+            patch.object(GameLogic, "_sleep_with_check", return_value=False),
+        ):
+            ocr.return_value.has_unrevealed_skills.return_value = False
+            reader.return_value.get_skill_area_image.return_value = image
+            reader.return_value.capture_screen.side_effect = AssertionError("Material scan")
+            verified = []
+            game = GameLogic(
+                max_attempts=3, weapon_name="Bow", weapon_element="Fire",
+                output_dir=temp, capture_start_index=897,
+                on_capture_saved=verified.append,
+            )
+            game.run()
+            self.assertEqual(game.max_attempts, 3)
+            self.assertEqual(verified, [897, 898, 899])
+            self.assertEqual(game.captures_saved, 3)
+            self.assertEqual(inputs.return_value.execute_reroll_sequence.call_count, 3)
+            inputs.return_value.return_to_title.assert_called_once()
+            reader.return_value.capture_screen.assert_not_called()
+            ocr.return_value.extract_text.assert_not_called()
+
+    def test_runtime_error_keeps_target_and_completed_captures(self):
+        image = np.zeros((90, 512, 3), dtype=np.uint8)
+        for attempts in (3, 0):
             with (
+                self.subTest(attempts=attempts),
+                TemporaryDirectory() as temp,
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
-                patch("src.skill_reroller.game_logic.InputManager"),
+                patch("src.skill_reroller.game_logic.InputManager") as inputs,
                 patch("src.skill_reroller.game_logic.ScreenReader") as reader,
+                patch.object(GameLogic, "_check_stop_key", return_value=False),
+                patch.object(GameLogic, "_sleep_with_check", return_value=False),
             ):
-                ocr.return_value.extract_text.return_value = []
-                reader.return_value.capture_screen.return_value = np.zeros((90, 512, 3), dtype=np.uint8)
+                ocr.return_value.has_unrevealed_skills.return_value = False
+                reader.return_value.get_skill_area_image.side_effect = [
+                    image, RuntimeError("reroll failed"),
+                ]
+                verified = []
                 game = GameLogic(
-                    weapon_name="Bow", weapon_element="Fire", output_dir=temp,
-                    capture_start_index=1, character_name="Hunter",
+                    max_attempts=attempts, weapon_name="Bow", weapon_element="Fire",
+                    output_dir=temp, capture_start_index=897,
+                    on_capture_saved=verified.append,
                 )
-                with self.assertLogs(level="WARNING"), self.assertRaises(RuntimeError):
+                with self.assertLogs(level="ERROR"), self.assertRaisesRegex(
+                    RuntimeError, "reroll failed",
+                ):
                     game.run()
-                self.assertTrue((Path(temp) / "Bow" / "Fire" / "debug_failed_calc.jpg").exists())
-                self.assertEqual([p.name for p in Path(temp).iterdir()], ["Bow"])
+                self.assertEqual(game.max_attempts, attempts)
+                self.assertEqual(verified, [897])
+                self.assertEqual(game.captures_saved, 1)
+                self.assertTrue(game.stop_requested)
+                self.assertTrue((Path(temp) / "Bow" / "Fire" / "Run_Index897.png").is_file())
+                self.assertEqual(inputs.return_value.execute_reroll_sequence.call_count, 2)
+                inputs.return_value.select_no_and_confirm.assert_called_once()
+                inputs.return_value.return_to_title.assert_not_called()
+
+    def test_zero_attempts_runs_until_stop_requested(self):
+        image = np.zeros((90, 512, 3), dtype=np.uint8)
+        with (
+            TemporaryDirectory() as temp,
+            patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
+            patch("src.skill_reroller.game_logic.InputManager") as inputs,
+            patch("src.skill_reroller.game_logic.ScreenReader") as reader,
+            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
+            patch.object(GameLogic, "_sleep_with_check", return_value=False),
+        ):
+            ocr.return_value.has_unrevealed_skills.return_value = False
+            reader.return_value.get_skill_area_image.return_value = image
+            game = GameLogic(
+                max_attempts=0, weapon_name="Bow", weapon_element="Fire",
+                output_dir=temp, capture_start_index=897,
+            )
+
+            def stop_after_two():
+                if game.captures_saved == 2:
+                    game.stop_requested = True
+
+            inputs.return_value.select_no_and_confirm.side_effect = stop_after_two
+            game.run()
+            self.assertEqual(game.max_attempts, 0)
+            self.assertEqual(game.captures_saved, 2)
+            self.assertEqual(inputs.return_value.execute_reroll_sequence.call_count, 2)
+            inputs.return_value.return_to_title.assert_not_called()
 
     def test_live_outputs_do_not_create_dated_directories(self):
         with TemporaryDirectory() as temp:
@@ -165,7 +235,6 @@ class CaptureTimingTests(unittest.TestCase):
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
                 patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=3),
                 patch.object(GameLogic, "_sleep_with_check", return_value=False),
                 patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False) as pressed,
             ):
@@ -184,11 +253,12 @@ class CaptureTimingTests(unittest.TestCase):
 
     def test_capture_waits_for_animation_and_proceeds_after_save(self):
         image = np.zeros((90, 512, 3), dtype=np.uint8)
+        verified = []
+        steps = []
         with TemporaryDirectory() as temp:
             with (
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
                 patch.object(GameLogic, "_check_stop_key", return_value=False),
                 patch.object(GameLogic, "_sleep_with_check", return_value=False) as wait,
                 patch(
@@ -201,10 +271,14 @@ class CaptureTimingTests(unittest.TestCase):
                     max_attempts=2, return_to_title=False,
                     weapon_name="Bow", weapon_element="Ice",
                     output_dir=temp, capture_start_index=897,
+                    on_capture_saved=verified.append,
+                    on_capture_step=steps.append,
                 )
 
                 def verify_save_before_next_input():
                     index = 896 + game.captures_saved
+                    self.assertEqual(verified[-1], index)
+                    self.assertEqual(steps[-1], "Acquiring")
                     path = Path(temp) / "Bow" / "Ice" / f"Run_Index{index}.png"
                     decoded = cv2.imdecode(
                         np.frombuffer(path.read_bytes(), dtype=np.uint8),
@@ -216,6 +290,10 @@ class CaptureTimingTests(unittest.TestCase):
                     verify_save_before_next_input
                 )
                 game.run()
+                self.assertEqual(verified, [897, 898])
+                self.assertEqual(steps, [
+                    "Acquiring", "Validating", "Acquiring",
+                ] * 2)
                 self.assertEqual(wait.call_args_list, [
                     call(5.0, finish_on_stop=True), call(5.0, finish_on_stop=True),
                 ])
@@ -225,11 +303,11 @@ class CaptureTimingTests(unittest.TestCase):
                 )
 
     def test_failed_save_stops_before_next_input(self):
+        verified = Mock()
         with TemporaryDirectory() as temp:
             with (
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
                 patch.object(GameLogic, "_check_stop_key", return_value=False),
                 patch.object(GameLogic, "_sleep_with_check", return_value=False),
                 patch(
@@ -241,21 +319,23 @@ class CaptureTimingTests(unittest.TestCase):
                 game = GameLogic(
                     max_attempts=2, weapon_name="Bow", weapon_element="Ice",
                     output_dir=temp, capture_start_index=1,
+                    on_capture_saved=verified,
                 )
                 with self.assertLogs(level="ERROR"), self.assertRaises(OSError):
                     game.run()
                 inputs.return_value.select_no_and_confirm.assert_not_called()
                 inputs.return_value.return_to_title.assert_not_called()
                 self.assertEqual(game.captures_saved, 0)
+                verified.assert_not_called()
 
     def test_question_marks_stop_run_and_keep_diagnostic_only(self):
         image = np.zeros((90, 512, 3), dtype=np.uint8)
+        verified = Mock()
         with TemporaryDirectory() as temp:
             with (
                 patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
                 patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=2),
                 patch.object(GameLogic, "_check_stop_key", return_value=False),
                 patch.object(GameLogic, "_sleep_with_check", return_value=False),
             ):
@@ -264,6 +344,7 @@ class CaptureTimingTests(unittest.TestCase):
                 game = GameLogic(
                     max_attempts=2, weapon_name="Bow", weapon_element="Ice",
                     output_dir=temp, capture_start_index=897,
+                    on_capture_saved=verified,
                 )
                 with self.assertLogs(level="ERROR"), self.assertRaisesRegex(
                     RuntimeError, "Question-mark"
@@ -276,6 +357,7 @@ class CaptureTimingTests(unittest.TestCase):
                 self.assertTrue((folder / "diagnostics" / "Run_Index897.png").is_file())
                 self.assertFalse((folder / "Run_Index897.png").exists())
                 self.assertEqual(game.captures_saved, 0)
+                verified.assert_not_called()
 
     def test_short_write_removes_partial_png(self):
         with TemporaryDirectory() as temp:
@@ -307,7 +389,6 @@ class CaptureTimingTests(unittest.TestCase):
             with (
                 patch("src.skill_reroller.game_logic.OCRHandler"),
                 patch("src.skill_reroller.game_logic.InputManager"),
-                patch.object(GameLogic, "_calculate_available_attempts", return_value=1),
                 patch.object(GameLogic, "_check_stop_key", return_value=False),
                 patch.object(GameLogic, "_sleep_with_check", return_value=True) as wait,
                 patch.object(GameLogic, "_finalize"),

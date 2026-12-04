@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "options": {
+    "option_001": {
+      "text": "Attack",
+      "source": "src/skill_reroller/armory.py:28"
+    },
+    "option_002": {
+      "text": "Affinity",
+      "source": "src/skill_reroller/armory.py:28"
+    },
+    "option_003": {
+      "text": "Element",
+      "source": "src/skill_reroller/armory.py:28"
+    },
+    "option_004": {
+      "text": "Sharpness/Ammo Boost",
+      "source": "src/skill_reroller/armory.py:30"
+    },
+    "option_005": {
+      "text": "1080p",
+      "source": "src/skill_reroller/capture_environment.py:10"
+    },
+    "option_006": {
+      "text": "1440p",
+      "source": "src/skill_reroller/capture_environment.py:11"
+    },
+    "option_007": {
+      "text": "{p.name} ({p.folder})",
+      "source": "src/skill_reroller/gui.py:203"
+    },
+    "option_008": {
+      "text": "New Profile",
+      "source": "src/skill_reroller/gui.py:207"
+    },
+    "option_009": {
+      "text": "off",
+      "source": "src/skill_reroller/gui.py:2981",
+      "note": "Internal option key, not display text; editing this entry has no effect."
+    },
+    "option_010": {
+      "text": "Off",
+      "source": "src/skill_reroller/gui.py:2981"
+    }
+  }
+}

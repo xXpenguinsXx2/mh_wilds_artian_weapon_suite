@@ -16,6 +16,7 @@ from .utils import confident_skill
 from .skill_library import (
     SkillPicture, SkillPictureLibrary, keep_best_candidate, picture_scores, resolve_candidates,
 )
+from .ui_strings import ui_text
 
 
 WEAPON_ALIASES = {
@@ -38,24 +39,24 @@ WEAPON_ALIASES = {
 
 def profile_capture_prefix(profile_suffix: str, weapon: str, element: str) -> str:
     if not re.fullmatch(r"[0-9a-f]{6}", profile_suffix):
-        raise ValueError("Capture profile suffix must contain six lowercase hexadecimal characters.")
+        raise ValueError(ui_text('error_019'))
     if weapon not in WEAPONS or weapon not in WEAPON_ALIASES or element not in ELEMENTS:
-        raise ValueError("Select a valid weapon type and element with a capture alias.")
+        raise ValueError(ui_text('error_020'))
     return f"{profile_suffix}_{WEAPON_ALIASES[weapon]}_{element[:2]}_"
 
 
 def capture_folder(output_dir: Path, weapon: str, element: str) -> Path:
     if weapon not in WEAPONS or element not in ELEMENTS:
-        raise ValueError("Select a valid weapon type and element.")
+        raise ValueError(ui_text('error_021'))
     return output_dir / weapon / element.replace(" / ", " - ")
 
 
 def validate_character_name(name: str) -> str:
     name = name.strip()
     if not name or name.endswith(".") or re.search(r'[<>:"/\\|?*\x00-\x1f]', name):
-        raise ValueError("Enter a Character Profile without Windows filename characters or a trailing dot.")
+        raise ValueError(ui_text('error_022'))
     if len(name) > 100:
-        raise ValueError("Character Profile must be 100 characters or fewer.")
+        raise ValueError(ui_text('error_023'))
     return name
 
 
@@ -84,10 +85,10 @@ def save_capture(
 ) -> Path:
     path = capture_path(folder, index, character_name, filename_prefix=filename_prefix)
     if image.size == 0:
-        raise ValueError(f"Skill crop is empty at run index {index}.")
+        raise ValueError(ui_text('error_024', index=index))
     success, data = cv2.imencode(".png", image, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     if not success:
-        raise OSError(f"Could not encode {path.name}.")
+        raise OSError(ui_text('error_025', **{'path.name': path.name}))
     temp_path = None
     try:
         with NamedTemporaryFile(
@@ -95,9 +96,9 @@ def save_capture(
         ) as file:
             temp_path = Path(file.name)
             if file.write(data) != data.nbytes:
-                raise OSError(f"Incomplete PNG write: {path}")
+                raise OSError(ui_text('error_026', path=path))
         if temp_path.stat().st_size != data.nbytes:
-            raise OSError(f"Saved PNG size does not match encoded image: {path}")
+            raise OSError(ui_text('error_027', path=path))
         temp_path.replace(path)
     finally:
         if temp_path is not None:
@@ -113,11 +114,11 @@ def _read_confirmations(
     try:
         records = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as ex:
-        raise ValueError(f"Invalid OCR confirmation file: {path}") from ex
+        raise ValueError(ui_text('error_028', path=path)) from ex
     if legacy:
         records = {"": records}
     if not isinstance(records, dict):
-        raise ValueError(f"Invalid OCR confirmation file: {path}")
+        raise ValueError(ui_text('error_028', path=path))
     for record in records.values():
         if (
             not isinstance(record, dict)
@@ -125,7 +126,7 @@ def _read_confirmations(
             or record.get("primary") not in SERIES_SKILLS
             or record.get("secondary") not in GROUP_SKILLS
         ):
-            raise ValueError(f"Invalid OCR confirmation file: {path}")
+            raise ValueError(ui_text('error_028', path=path))
     return records
 
 
@@ -160,7 +161,7 @@ def _migrate_confirmations(
     migrated = {key: record for key, record in old_records.items() if key.startswith(folder_key)}
     for key, record in migrated.items():
         if key in records and records[key] != record:
-            raise ValueError(f"Conflicting OCR confirmations for {key}.")
+            raise ValueError(ui_text('error_029', key=key))
         records[key] = record
     for path in folder.iterdir():
         if not re.fullmatch(
@@ -173,7 +174,7 @@ def _migrate_confirmations(
             output_dir
         ).as_posix().casefold()
         if key in records and records[key] != record:
-            raise ValueError(f"Conflicting OCR confirmations for {path.name}.")
+            raise ValueError(ui_text('error_030', **{'path.name': path.name}))
         records[key] = record
         legacy_paths.append(path)
     if migrated or legacy_paths:
@@ -205,10 +206,10 @@ def _read_processed_images(
                 or not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])
                 or record.get("source") not in ("ocr", "manual")
             ):
-                raise ValueError("Invalid processed-image record.")
+                raise ValueError(ui_text('error_031'))
         return records
     except ValueError as ex:
-        raise ValueError(f"Invalid processed-image ledger: {path}: {ex}") from ex
+        raise ValueError(ui_text('error_032', path=path, ex=ex)) from ex
 
 
 def indexed_captures(
@@ -229,7 +230,7 @@ def indexed_captures(
             if match and path.is_file():
                 index = int(match[1])
                 if index in seen:
-                    raise ValueError(f"Duplicate capture index: {path.name}")
+                    raise ValueError(ui_text('error_033', **{'path.name': path.name}))
                 seen.add(index)
                 captures[index] = path
     return captures
@@ -270,15 +271,15 @@ def process_captures(
     report_progress(0.0, "Finding capture images...")
     folder = capture_folder(output_dir, weapon, element)
     if not folder.is_dir():
-        raise FileNotFoundError(f"No capture folder found: {folder}")
+        raise FileNotFoundError(ui_text('error_034', folder=folder))
     captures = indexed_captures(output_dir, weapon, element, character_name, profile_suffix=profile_suffix)
     if not captures:
-        raise FileNotFoundError(f"No indexed PNG captures found in {folder}.")
+        raise FileNotFoundError(ui_text('error_035', folder=folder))
 
     store = WeaponResults(output_dir, profile_suffix, weapon, element) if profile_suffix is not None else None
     if pending_only:
         if store is None:
-            raise ValueError("Processing pending PNGs requires a profile.")
+            raise ValueError(ui_text('error_036'))
         captures = {
             index: path for index, path in captures.items()
             if is_pending_capture(output_dir, store, index, path)
@@ -319,9 +320,9 @@ def process_captures(
                     not image.lower().endswith(".png")
                     or key != (expected_folder.relative_to(output_dir) / image).as_posix().casefold()
                 ):
-                    raise ValueError(f"Invalid legacy image path: {key}")
+                    raise ValueError(ui_text('error_037', key=key))
                 if int(record["index"]) in imported_indices:
-                    raise ValueError(f"Duplicate legacy image index: {key}")
+                    raise ValueError(ui_text('error_038', key=key))
                 imported_indices.add(int(record["index"]))
                 store.set_result(
                     key, int(record["index"]), record["sha256"],
@@ -420,7 +421,7 @@ def process_captures(
             if corrected is not None:
                 primary, secondary = corrected
                 if primary not in SERIES_SKILLS or secondary not in GROUP_SKILLS:
-                    raise ValueError(f"Invalid confirmed skills for {path.name}.")
+                    raise ValueError(ui_text('error_039', **{'path.name': path.name}))
                 confirmations[key] = {
                     "sha256": digest, "primary": primary, "secondary": secondary,
                 }

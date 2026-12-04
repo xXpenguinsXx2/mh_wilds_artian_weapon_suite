@@ -17,6 +17,10 @@
 - **Partial** indicates missing integration or an incomplete documented workflow; **Experimental** indicates a calibration/heuristic workflow without broad environmental verification; **Unknown** indicates insufficient evidence.
 - No application/game actions, network requests, or test suite execution were performed for this analysis. Only this document was created.
 
+## GUI text dictionaries
+
+The application loads category-specific JSON files from `data/gui` through `ui_strings.ui_text`. Text is cached until restart; dynamic entries use placeholders supplied by their call sites. New GUI elements should add an entry to the relevant dictionary and link the control with `ui_text`, as described in [agent instructions](AGENT_INSTRUCTIONS.md). Display strings do not replace stable option values or game OCR safety checks. The release builder includes these dictionaries.
+
 ## Repository scope
 
 Read-only inventory found **25 first-party Python modules**, **23 test modules**, and **246 functions/methods named `test_*`**. The last count is not a collected-test or passing-test count. First-party source, documentation, configuration, development scripts, tests, and release composition were examined. Installed dependencies under `.venv`, bytecode, logs, and generated outputs are not treated as application source.
@@ -65,20 +69,20 @@ The repository does not establish release dates, priorities between the two plac
 
 **Description:** Performs one configured weapon/element's rerolls, saves indexed PNG crops, and separates screenshot capture from deferred skill-result processing.
 
-**Workflow:** Open **OCR Auto Capture**, select the weapon/element, check GP, set requested rerolls and delay, optionally set TP, then start. `0` requested rerolls uses a material-derived limit. Alt+Q latches a stop request and allows an already-started capture cycle to finish before stopping. Resume uses remaining indices within the original requested endpoint. A normal completed run can return to title without saving.
+**Workflow:** Open **OCR Auto Capture**, select the weapon/element, check GP, set requested rerolls and delay, optionally set TP, then start. Requested rerolls are the target without a startup material scan or cap; `0` runs until stopped or an error occurs. Runtime errors retain the normal capture-failure behavior. Alt+Q latches a stop request and allows an already-started capture cycle to finish before stopping. Resume uses remaining indices within the original requested endpoint. A normal completed run can return to title without saving.
 
 GP is read-only here. Automatic capture saves the profile's capture setup but does not automatically advance saved GP. The normal GUI passes empty live target combinations and disables stop-on-match behavior.
 
 **Evidence:** [GUI `on_run_click`](src/skill_reroller/gui.py) (lines 685-863), [GameLogic](src/skill_reroller/game_logic.py), [capture saving](src/skill_reroller/capture_batch.py), [timing tests](tests/test_capture_timing.py), [capture-mode tests](tests/test_optional_targets.py).
 
-## 3. Manual screenshot capture and No OCR entry - Complete
+## 3. Manual screenshot capture and manual entry - Complete
 
 **Description:** Two distinct workflows are supported.
 
 - **Manual Capture:** Save the currently displayed skill crop without rerolling, dismissing, doing skill OCR, or returning to title. Uses entered TP, otherwise GP exactly; index must be at least 1. A successful save moves the capture TP field to the next index.
-- **No OCR:** Enter canonical primary/secondary skills directly, revisit/edit existing indices, and save result records without requiring screenshots. Its index starts at tracked temporary progress or GP, with a minimum of 1. `+` and `-` navigate stored result indices; neither moves the game.
+- **Auto off:** The **Auto** switch defaults to on; turning it off allows entering canonical primary/secondary skills directly, revisiting/editing existing indices, and saving result records without requiring screenshots. Its index starts at tracked temporary progress or GP, with a minimum of 1. Successfully saving index N advances the next Auto capture field to at least N + 1 and the ribbon's last-completed TP to at least N, preserving higher positions and GP. Failed saves and `+`/`-` navigation do not update TP; no manual-entry action moves the game or clears capture-error recovery checks.
 
-**Evidence:** [GUI manual capture and manual-entry callbacks](src/skill_reroller/gui.py), [manual result representation](src/skill_reroller/weapon_results.py), [manual capture tests](tests/test_manual_capture.py), [No OCR test](tests/test_optional_targets.py).
+**Evidence:** [GUI manual capture and manual-entry callbacks](src/skill_reroller/gui.py), [manual result representation](src/skill_reroller/weapon_results.py), [manual capture tests](tests/test_manual_capture.py), [manual-entry test](tests/test_optional_targets.py).
 
 ## 4. Deferred OCR processing and review - Complete
 
@@ -129,7 +133,7 @@ Selecting a profile candidate saves `GP = candidate current position - number of
 
 **Description:** Aligns selected populated weapon/element tables on a common iterator grid.
 
-**Workflow:** Open the visualizer; filter tables or select/clear all; page through 25 rows; jump to a nonnegative iterator; return to saved GP; drag to pan. Two header rows stay pinned vertically, and the bold iterator column stays pinned horizontally. Missing cells show **Unknown**. GP is amber; saved matching targets are yellow.
+**Workflow:** Open the visualizer with no tables selected; choose tables using their checkboxes or select/clear all. Loading a profile clears the selection. Page through 25 rows; jump to a nonnegative iterator; return to saved GP; drag to pan. Two header rows stay pinned vertically, and the bold iterator column stays pinned horizontally. Missing cells show **Unknown**. GP is amber; saved matching targets are yellow.
 
 Only visible/nearby columns are rendered. Pan operations are serialized and update moving layers rather than the whole page. A known cell beyond the current persisted GP can be right-clicked and confirmed into the targeted list; GP is checked at dialog opening and confirmation. Pure viewing actions do not mutate stored results or GP.
 
@@ -202,7 +206,7 @@ The application is organized into domain-oriented modules, but `create_app()` is
 | [gui.py](src/skill_reroller/gui.py) | Shared application state, navigation, workflow dispatch, dialogs, warnings, profile/tool refresh. | Almost all domain modules and view factories. |
 | [config.py](src/skill_reroller/config.py), [config.toml](src/skill_reroller/config.toml) | Load global options, keybindings, skill/weapon catalogs, paths, timing defaults at import time. | Standard-library TOML reader; GUI writes TOML through `toml`. |
 | [profiles.py](src/skill_reroller/profiles.py) | Registry, selected profile, saved capture setup, validation, legacy migration. | Filesystem, UUIDs, configuration. |
-| [game_logic.py](src/skill_reroller/game_logic.py) | Reroll cycle, material estimate, stop/wait behavior, optional lower-level live matching, capture execution. | InputManager, ScreenReader, OCR, capture/table utilities. |
+| [game_logic.py](src/skill_reroller/game_logic.py) | Reroll cycle, requested target, stop/wait behavior, optional lower-level live matching, capture execution. | InputManager, ScreenReader, OCR, capture/table utilities. |
 | [input_manager.py](src/skill_reroller/input_manager.py), [screen_reader.py](src/skill_reroller/screen_reader.py) | Foreground checks, simulated keys, screenshots, normalized crops, visual menu guards. | Windows APIs, pydirectinput, Pillow, OpenCV. |
 | [capture_batch.py](src/skill_reroller/capture_batch.py), [ocr_handler.py](src/skill_reroller/ocr_handler.py), [utils.py](src/skill_reroller/utils.py) | Capture filenames/saving; pending detection; deferred OCR; review reuse; canonical similarity. | PaddleOCR, OpenCV/NumPy, WeaponResults, optional working library/legacy tables. |
 | [weapon_results.py](src/skill_reroller/weapon_results.py) | Lightweight record validation, profile-ledger base plus JSON overlay, manual results, scope discovery, exact search. | PyArrow, filesystem, configured catalogs. |
@@ -324,7 +328,7 @@ Application-relative assets/preferences include [data/master_gl.parquet](data/ma
 |---|---|
 | `id`, `name` | Full UUID and validated character label; names are case-insensitively unique within one output root. |
 | Derived folder suffix | Last six UUID characters; collisions with registered profiles/existing folders are rejected or retried on creation. |
-| `max_attempts` | Nonnegative integer; zero means estimate attempts for a run. |
+| `max_attempts` | Nonnegative integer target; zero means run until stopped or an error occurs. |
 | `current_confirmed_count` | Nonnegative saved GP. |
 | `weapon`, `element` | Members of configured catalogs. |
 | `return_to_title` | Boolean per-profile preference. |
@@ -434,7 +438,7 @@ All routes receive the shared profile toolbar, feedback action, and common tempo
 | Route | Screen | Principal actions |
 |---|---|---|
 | `/` | MH Wilds Artian Weapon Suite | Launch OCR Auto Capture, Find My Position, Search My Table, Process Profile Captures, Visualizer, Armory; settings cog. Plan My Upgrades disabled. |
-| `/reroll` | Re-Roll Automation Tool | Help, active Gogma Skills tab, No OCR mode, weapon/element setup, GP/TP, delay, capture/resume, manual capture, guarded return, cleanup, open processing/search. |
+| `/reroll` | Re-Roll Automation Tool | Help, active Gogma Skills tab, Auto switch (on by default; off for manual entry), weapon/element setup, GP/TP, delay, capture/resume, manual capture, guarded return, cleanup, open processing/search. |
 | `/search` | Search saved weapons | Optional scope filters, skill combination rows, Find weapons, target add, modal preview. |
 | `/process` | Process Profile Captures | Pending-group checklist, processing/review, CSV report, profile compile, submission staging, local master link/update, cleanup. |
 | `/position` | Find My Position | Specific recorded scope, read-only GP, 5-roll/single-roll scouting, candidate selection, master comparison, reset. |
@@ -470,7 +474,7 @@ The checked-in confirmation key is **Space**, not hard-coded F. Menu checks requ
 | Runtime/dependencies | Python `>=3.13`; `.python-version` selects 3.13. Flet 0.28.3, keyboard 0.13.5, OpenCV 4.12.0.88, PaddleOCR 3.3.2, PaddlePaddle 3.2.2, Pillow 12.0.0, pydirectinput 1.0.4; PyArrow has a lower-bound declaration and is resolved by the lockfile. [pyproject](pyproject.toml), [.python-version](.python-version), [lockfile](uv.lock). |
 | Screen capture | Primary-display-relative normalized crops, not a configurable game-window/secondary-monitor coordinate system. HUD scaling/window movement/aspect ratio can invalidate crops. [screen reader](src/skill_reroller/screen_reader.py), [environment UI](src/skill_reroller/environment_view.py). |
 | OCR | Exactly two populated spatial skill rows and configured catalogs are required for confident acceptance. Similarity thresholds are fixed helper behavior, separate from the legacy live-match threshold in TOML. [OCR](src/skill_reroller/ocr_handler.py), [helpers](src/skill_reroller/utils.py), [config](src/skill_reroller/config.toml). |
-| Material estimate | First two recognized numbers in each fixed material row are treated as point value and quantity; total points divided by 1500 limits attempts. Non-250/500 values warn; unusable totals fail. This is implementation logic, not independently verified game economics. [GameLogic](src/skill_reroller/game_logic.py) (lines 316-373). |
+| Capture target | Requested attempts are not capped by materials or changed by runtime errors. No startup material OCR is performed; zero runs until stopped or an error occurs. [GameLogic](src/skill_reroller/game_logic.py). |
 | Input safety | Focus and OCR/highlight guards rely on recognizable current menus and fixed regions. No game API confirms a save-state transaction. [input manager](src/skill_reroller/input_manager.py), [screen reader](src/skill_reroller/screen_reader.py). |
 | Scope/index model | Records require known configured weapon/element/skills; progression is modeled on integer indices shared across scopes. Introducing catalogs or alternate iteration semantics affects validation, hashes, exports, and comparisons. [config](src/skill_reroller/config.toml), [results](src/skill_reroller/weapon_results.py), [master](src/skill_reroller/master_table.py). |
 | Ledger size | Profile Parquet is dense from iterator 1 through max result index across all configured scopes. Sparse/high-index imports can make compilation and in-memory tables large. [profile generator](src/skill_reroller/profile_report.py). |

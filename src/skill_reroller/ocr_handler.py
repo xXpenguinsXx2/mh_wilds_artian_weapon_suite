@@ -3,6 +3,7 @@ import logging
 import numpy as np
 from typing import List
 from .config import OCR_LANG
+from .ui_strings import ui_text
 
 
 class OCRHandler:
@@ -23,7 +24,7 @@ class OCRHandler:
     def has_unrevealed_skills(self, image: np.ndarray) -> bool:
         texts = self.extract_text(image)
         if not texts:
-            raise RuntimeError("Could not read the skill crop for the reroll safety check.")
+            raise RuntimeError(ui_text('error_158'))
         return any(
             "?????" in "".join(text.split()).replace("\uff1f", "?")
             for text in texts
@@ -49,7 +50,7 @@ class OCRHandler:
 
             boxes = page["rec_boxes"]
             if len(texts) != len(boxes):
-                raise ValueError("OCR text and bounding-box counts differ.")
+                raise ValueError(ui_text('error_159'))
             rows: list[list[tuple[float, str]]] = [[], []]
             midpoint = image.shape[0] / 2
             for text, box in zip(texts, boxes):
