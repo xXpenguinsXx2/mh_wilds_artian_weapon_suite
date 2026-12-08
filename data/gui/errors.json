@@ -976,6 +976,10 @@
     "error_244": {
       "text": "Invalid weapon: {weapon}",
       "source": "src/skill_reroller/weapon_tables.py:45"
+    },
+    "error_245": {
+      "text": "Game automation requires Windows. Automation features are unavailable on this platform.",
+      "source": "src/skill_reroller/platform_support.py:33"
     }
   }
 }

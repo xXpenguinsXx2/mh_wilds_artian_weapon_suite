@@ -1,9 +1,9 @@
-import pydirectinput
 import time
 import logging
 import ctypes
 from typing import TYPE_CHECKING
 
+from .platform_support import pydirectinput, require_automation
 from .config import KEYBINDS, DELAYS, WINDOW_TITLE
 from .screen_reader import (
     ScreenReader, menu_cursor_text_regions, has_return_without_saving_highlight,
@@ -15,15 +15,13 @@ if TYPE_CHECKING:
     from .ocr_handler import OCRHandler
 
 
-pydirectinput.FAILSAFE = True
-
-
 class ReturnToTitleError(RuntimeError):
     """The return-to-title sequence stopped or could not be verified."""
 
 
 class InputManager:
     def __init__(self):
+        require_automation()
         self.logger = logging.getLogger(__name__)
 
     def focus_window(self, *, required: bool = False):

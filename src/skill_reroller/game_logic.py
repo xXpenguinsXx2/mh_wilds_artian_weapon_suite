@@ -4,7 +4,6 @@ from collections.abc import Callable
 from itertools import count
 from typing import Literal
 import cv2
-import keyboard
 from pathlib import Path
 from datetime import datetime
 from difflib import SequenceMatcher
@@ -26,6 +25,7 @@ from .config import (
 from .ocr_handler import OCRHandler
 from .screen_reader import ScreenReader
 from .input_manager import InputManager
+from .platform_support import stop_key_pressed
 from .table_manager import TableManager
 from .utils import calculate_similarity
 from .ui_strings import ui_text
@@ -284,7 +284,7 @@ class GameLogic:
     def _check_stop_key(self) -> bool:
         if self.stop_requested:
             return True
-        if keyboard.is_pressed(STOP_KEY):
+        if stop_key_pressed(STOP_KEY):
             self.logger.info(
                 "Stop key '%s' pressed. Finishing any active capture before stopping.",
                 STOP_KEY,

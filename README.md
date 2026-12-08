@@ -17,6 +17,12 @@ The wording or appearance shown in the image may differ slightly after game upda
 2. Open the extracted folder and double-click **Start Artian Weapon Suite** (`Start Artian Weapon Suite.bat` if Windows shows file extensions). The first launch needs internet access to set up the app. A console window will appear, and startup may take a little while. Later launches should start more quickly.
 3. Optional: To launch from your desktop, right-click **Start Artian Weapon Suite**, choose **Show more options** if shown, then choose **Send to > Desktop (create shortcut)**. Double-click that desktop shortcut whenever you want to open the app. Keep the extracted folder where it is; don't copy the launcher by itself.
 
+### Running from source on Linux
+
+Run [setup_linux.sh](scripts/setup_linux.sh) once to install `uv` (if missing), the pinned Python version, and all locked dependencies into `.venv`. Then launch the GUI with [run_skill_reroller.sh](scripts/run_skill_reroller.sh).
+
+Game automation (rerolling, auto-capture, return to title) requires Windows and is disabled on other platforms; the data, search, analysis, and visualization tools remain available.
+
 ### Build a ZIP to share
 
 Double-click [build_release_zip.bat](scripts/build_release_zip.bat). It uses the project Python environment (or Python 3.11+ via the Windows `py` launcher) and downloads the Windows x64 `uv` launcher. The finished ZIP is `dist\Artian-Weapon-Suite-Windows.zip`.

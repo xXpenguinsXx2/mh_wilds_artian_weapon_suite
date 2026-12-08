@@ -6,13 +6,13 @@ from dataclasses import dataclass
 
 import cv2
 import flet as ft
-import keyboard
 
 from .capture_environment import CaptureEnvironment, SKILL_PRESETS, load_environment, save_environment
 from .capture_region import select_skill_region
 from .config import COORDINATES, GROUP_SKILLS, SERIES_SKILLS, STOP_KEY
 from .input_manager import InputManager
 from .ocr_handler import OCRHandler
+from .platform_support import stop_key_pressed
 from .profiles import MIN_REROLL_DELAY
 from .screen_reader import ScreenReader
 from .utils import closest_skill, confident_skill
@@ -229,7 +229,7 @@ def environment_view(
 
             def should_stop():
                 nonlocal stopped
-                stopped = stopped or keyboard.is_pressed(STOP_KEY)
+                stopped = stopped or stop_key_pressed(STOP_KEY)
                 return stopped
 
             try:
