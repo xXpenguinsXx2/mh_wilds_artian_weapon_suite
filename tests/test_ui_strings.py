@@ -94,6 +94,8 @@ def test_custom_armory_option_keeps_original_saved_value(dictionaries, tmp_path,
     infusion.value = "Attack"
     next(c for c in dialog.actions if isinstance(c, ft.FilledButton) and c.text == "Save weapon").on_click(None)
     assert ArmoryStore(tmp_path, profile).load()[0]["infusion"][0] == "Attack"
+    grid = next(c for c in walk(page.views[0]) if isinstance(c, ft.GridView))
+    grid.controls[0].on_click(None)
     assert any(isinstance(c, ft.Text) and c.value == "1. Power" for c in walk(page.views[0]))
 
 
@@ -135,3 +137,7 @@ def test_release_contains_every_gui_dictionary(tmp_path, monkeypatch):
         assert "devtools/gui_text_editor.py" not in archive.namelist()
         for path in (root / "data" / "gui").glob("*.json"):
             assert archive.read(f"data/gui/{path.name}") == path.read_bytes()
+        from src.skill_reroller.scope_icons import ELEMENT_ICON_FILES, WEAPON_ICON_FILES
+        for name in {*WEAPON_ICON_FILES.values(), *ELEMENT_ICON_FILES.values()}:
+            path = root / "data" / "gui" / "images" / name
+            assert archive.read(f"data/gui/images/{path.name}") == path.read_bytes()

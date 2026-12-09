@@ -9,13 +9,18 @@ from .profiles import Profile
 from .ui_strings import ui_text
 
 
+class Reinforcement(TypedDict):
+    type: str
+    rank: int | str
+
+
 class Acquisition(TypedDict, total=False):
     weapon: str
     element: str
     primary: str
     secondary: str
     infusion: list[str]
-    reinforcement: list[str]
+    reinforcement: list[str | Reinforcement]
     focus: str
 
 
@@ -162,24 +167,46 @@ class ArmoryStore:
                     "reinforcement": [value.strip() for value in entry["reinforcement"]],
                 }
             weapons.append(new_entry)
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            temp_path = None
-            try:
-                with NamedTemporaryFile(
-                    mode="w", encoding="utf-8", dir=self.path.parent,
-                    prefix=".armory-", suffix=".tmp", delete=False,
-                ) as file:
-                    temp_path = Path(file.name)
-                    json.dump({
-                        "schema_version": 2 if is_typed or any(
-                            "focus" in weapon or any(isinstance(value, dict) for value in weapon["reinforcement"])
-                            for weapon in weapons
-                        ) else 1,
-                        "profile": self.profile_id,
-                        "weapons": weapons,
-                    }, file, indent=2)
-                temp_path.replace(self.path)
-            finally:
-                if temp_path is not None:
-                    temp_path.unlink(missing_ok=True)
+            self._write(weapons)
         return weapons
+
+    def remove(self, index: int, expected: list[Acquisition]) -> list[Acquisition]:
+        with _write_lock:
+            weapons = self.load()
+            if weapons != expected or not 0 <= index < len(weapons):
+                raise ValueError(ui_text('error_256'))
+            weapons.pop(index)
+            self._write(weapons)
+        return weapons
+
+    def replace(self, index: int, expected: list[Acquisition], entry: Acquisition) -> list[Acquisition]:
+        _validate_weapon(entry)
+        with _write_lock:
+            weapons = self.load()
+            if weapons != expected or not 0 <= index < len(weapons):
+                raise ValueError(ui_text('error_256'))
+            weapons[index] = entry
+            self._write(weapons)
+        return weapons
+
+    def _write(self, weapons: list[Acquisition]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = None
+        try:
+            with NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.path.parent,
+                prefix=".armory-", suffix=".tmp", delete=False,
+            ) as file:
+                temp_path = Path(file.name)
+                json.dump({
+                    "schema_version": 2 if any(
+                        "focus" in weapon or any(isinstance(value, dict) for value in weapon["reinforcement"])
+                        for weapon in weapons
+                    ) else 1,
+                    "profile": self.profile_id,
+                    "weapons": weapons,
+                }, file, indent=2)
+            temp_path.replace(self.path)
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)

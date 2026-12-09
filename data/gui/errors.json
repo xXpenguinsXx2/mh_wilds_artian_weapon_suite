@@ -1020,6 +1020,14 @@
     "error_255": {
       "text": "Could not import legacy settings: {ex}",
       "source": "src/skill_reroller/gui.py"
+    },
+    "error_256": {
+      "text": "The collection changed. Reopen the weapon and try again.",
+      "source": "src/skill_reroller/armory.py"
+    },
+    "error_257": {
+      "text": "Could not update weapon: {ex}",
+      "source": "src/skill_reroller/armory_view.py"
     }
   }
 }

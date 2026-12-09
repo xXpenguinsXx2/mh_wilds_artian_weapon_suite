@@ -51,6 +51,7 @@ from .image_archive import plan_capture_cleanup, find_archived_captures, cleanup
 from .skill_library import SkillPicture
 from .ui_strings import ui_join, ui_text
 from .app_paths import PATHS, atomic_write
+from .scope_icons import element_option, scope_icons, weapon_option
 from .update_view import UpdateView
 
 
@@ -131,7 +132,7 @@ def create_app(page: ft.Page, developer=None):
     # --- Weapon Selection ---
     weapon_dropdown = ft.Dropdown(
         label=ui_text('label_022'),
-        options=[ft.dropdown.Option(w) for w in WEAPONS],
+        options=[weapon_option(w) for w in WEAPONS],
         value=(
             LAST_WEAPON if LAST_WEAPON in WEAPONS else (WEAPONS[0] if WEAPONS else None)
         ),
@@ -142,7 +143,7 @@ def create_app(page: ft.Page, developer=None):
 
     element_dropdown = ft.Dropdown(
         label=ui_text('label_023'),
-        options=[ft.dropdown.Option(e) for e in ELEMENTS],
+        options=[element_option(e) for e in ELEMENTS],
         value=(
             LAST_ELEMENT
             if LAST_ELEMENT in ELEMENTS
@@ -160,6 +161,66 @@ def create_app(page: ft.Page, developer=None):
         tooltip=ui_text('tooltip_008'),
     )
     NEW_PROFILE_SENTINEL = "__new_profile__"
+    profile_dialog_holder = {"dialog": None}
+    profile_icon = ft.IconButton(
+        ft.Icons.ACCOUNT_CIRCLE,
+        tooltip=ui_text('tooltip_008'),
+    )
+
+    def open_profile_dialog(_=None):
+        dialog_selector = ft.Dropdown(
+            label=ui_text('label_024'),
+            options=[
+                ft.dropdown.Option(
+                    option.key,
+                    option.text,
+                    content=option.content,
+                    disabled=option.disabled,
+                )
+                for option in profile_selector.options
+            ],
+            value=profile_selector.value,
+            disabled=profile_selector.disabled,
+            expand=True,
+            tooltip=ui_text('tooltip_008'),
+        )
+
+        def select_from_dialog(_):
+            profile_selector.value = dialog_selector.value
+            profile_selector.on_change(_)
+
+        dialog_selector.on_change = select_from_dialog
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(ui_text('label_024')),
+            content=ft.Container(
+                content=dialog_selector,
+                width=360,
+                padding=ft.padding.symmetric(horizontal=4, vertical=8),
+            ),
+            actions=[
+                ft.TextButton(
+                    ui_text('button_014'),
+                    on_click=lambda _: page.close(dialog),
+                ),
+            ],
+        )
+        profile_dialog_holder["dialog"] = dialog
+        page.open(dialog)
+
+    profile_icon.on_click = open_profile_dialog
+
+    def update_profile_icon(profile: Profile | None = None):
+        if profile is None:
+            profile_icon.color = ft.Colors.RED
+            profile_icon.tooltip = ui_text('tooltip_051')
+        else:
+            profile_icon.color = ft.Colors.GREEN
+            profile_icon.tooltip = ui_text(
+                'tooltip_050',
+                name=profile.name,
+                folder=profile.folder,
+            )
     visualizer_refresh = {"callback": None}
     armory_refresh = {"callback": None}
     home_resolved_count = ft.Text(
@@ -210,9 +271,14 @@ def create_app(page: ft.Page, developer=None):
             ))
             profile_selector.value = store.selected_id
             if store.selected_id is not None:
-                load_profile_setup(store.get(store.selected_id))
+                selected_profile = store.get(store.selected_id)
+                load_profile_setup(selected_profile)
+                update_profile_icon(selected_profile)
+            else:
+                update_profile_icon()
         except (OSError, ValueError) as ex:
             profile_selector.value = None
+            update_profile_icon()
             show_error(ui_text('error_058', ex=ex))
         update_known_progress()
         reset_manual_index()
@@ -252,10 +318,15 @@ def create_app(page: ft.Page, developer=None):
             page.update()
             return
         if selected == NEW_PROFILE_SENTINEL:
+            dialog = profile_dialog_holder["dialog"]
+            if dialog is not None:
+                page.close(dialog)
+                profile_dialog_holder["dialog"] = None
             page.update()
             on_new_profile(e)
             return
         if not selected:
+            update_profile_icon()
             return
         resume_index_input.value = ""
         try:
@@ -264,8 +335,14 @@ def create_app(page: ft.Page, developer=None):
             profile = store.select(selected)
             migrate_profile(root, profile)
             load_profile_setup(profile)
+            update_profile_icon(profile)
+            dialog = profile_dialog_holder["dialog"]
+            if dialog is not None:
+                page.close(dialog)
+                profile_dialog_holder["dialog"] = None
         except (OSError, ValueError) as ex:
             profile_selector.value = None
+            update_profile_icon()
             home_resolved_count.visible = False
             finder_iterator.value = ""
             update_known_progress()
@@ -1657,7 +1734,7 @@ def create_app(page: ft.Page, developer=None):
             if weapon == weapon_name
         }
         search_element_dropdown.options = [
-            ft.dropdown.Option(element) for element in ELEMENTS if element in available
+            element_option(element) for element in ELEMENTS if element in available
         ]
         search_element_dropdown.disabled = not available
         if (
@@ -1682,7 +1759,7 @@ def create_app(page: ft.Page, developer=None):
             return
         available = {weapon for weapon, _ in search_scopes}
         search_weapon_dropdown.options = [
-            ft.dropdown.Option(weapon) for weapon in WEAPONS if weapon in available
+            weapon_option(weapon) for weapon in WEAPONS if weapon in available
         ]
         if search_weapon_dropdown.value not in available:
             search_weapon_dropdown.value = None
@@ -1844,7 +1921,16 @@ def create_app(page: ft.Page, developer=None):
                                                 ui_text('text_100', **{"record['primary']": record['primary']}, **{"record['secondary']": record['secondary']}),
                                                 selectable=True,
                                             ),
-                                            ft.Text(ui_text('label_029', weapon=weapon, element=element), selectable=True),
+                                            ft.Row(
+                                                [
+                                                    *scope_icons(weapon, element),
+                                                    ft.Text(
+                                                        ui_text('label_029', weapon=weapon, element=element),
+                                                        selectable=True, expand=True,
+                                                    ),
+                                                ],
+                                                spacing=6,
+                                            ),
                                         ],
                                     ),
                                     ft.Row(
@@ -1993,8 +2079,12 @@ def create_app(page: ft.Page, developer=None):
                 label=ui_text('label_039', weapon=weapon, element=element, count=count),
                 value=previous.get(group, True),
                 on_change=update_process_button,
+                expand=True,
             )
-        pending_list.controls.extend(pending_checks.values())
+        pending_list.controls.extend(
+            ft.Row([*scope_icons(weapon, element), check], spacing=6)
+            for (weapon, element), check in pending_checks.items()
+        )
         if not pending_checks:
             pending_list.controls.append(ft.Text(ui_text('text_104')))
         report_button.disabled = not any(check.value for check in pending_checks.values())
@@ -2257,11 +2347,11 @@ def create_app(page: ft.Page, developer=None):
     master_finder_status = ft.Text("", selectable=True, visible=False)
     finder_status = ft.Text(ui_text('warning_007'))
     finder_weapon = ft.Dropdown(
-        label=ui_text('label_022'), options=[ft.dropdown.Option(w) for w in WEAPONS],
+        label=ui_text('label_022'), options=[weapon_option(w) for w in WEAPONS],
         value=weapon_dropdown.value, expand=True,
     )
     finder_element = ft.Dropdown(
-        label=ui_text('label_023'), options=[ft.dropdown.Option(e) for e in ELEMENTS],
+        label=ui_text('label_023'), options=[element_option(e) for e in ELEMENTS],
         value=element_dropdown.value, expand=True,
     )
     finder_available_scopes: set[tuple[str, str]] = set()
@@ -2271,7 +2361,7 @@ def create_app(page: ft.Page, developer=None):
             element for weapon, element in finder_available_scopes if weapon == finder_weapon.value
         }
         finder_element.options = [
-            ft.dropdown.Option(element) for element in ELEMENTS if element in available
+            element_option(element) for element in ELEMENTS if element in available
         ]
         if finder_element.value not in available:
             finder_element.value = None
@@ -2291,7 +2381,7 @@ def create_app(page: ft.Page, developer=None):
         except (OSError, ValueError) as ex:
             show_error(ui_text('error_098', ex=ex))
         available = {weapon for weapon, _ in finder_available_scopes}
-        finder_weapon.options = [ft.dropdown.Option(weapon) for weapon in WEAPONS if weapon in available]
+        finder_weapon.options = [weapon_option(weapon) for weapon in WEAPONS if weapon in available]
         if finder_weapon.value not in available:
             finder_weapon.value = None
         update_finder_elements()
@@ -2801,6 +2891,7 @@ def create_app(page: ft.Page, developer=None):
         app_bar = view.appbar or next(control for control in view.controls if isinstance(control, ft.AppBar))
         app_bar.actions = [
             *(app_bar.actions or []),
+            profile_icon,
             ft.IconButton(ft.Icons.FEEDBACK_OUTLINED, tooltip=ui_text('title_013'), on_click=open_feedback),
         ]
         if developer is not None:
@@ -2809,17 +2900,26 @@ def create_app(page: ft.Page, developer=None):
                 on_click=lambda _: developer.open(page),
             ))
         profile_selector.label = ui_text('label_024')
-        shared_toolbar = ft.Container(
+        if profile_selector.value is not None:
+            try:
+                mounted_profile = ProfileStore(
+                    Path((output_path.value or "").strip() or OUTPUT_DIR)
+                ).get(profile_selector.value)
+                update_profile_icon(mounted_profile)
+            except (OSError, ValueError):
+                update_profile_icon()
+        else:
+            update_profile_icon()
+        hidden_profile_toolbar = ft.Container(
             content=profile_selector,
-            padding=ft.padding.symmetric(horizontal=20, vertical=8),
-            border=ft.border.only(bottom=ft.BorderSide(1, ft.Colors.SURFACE_CONTAINER_HIGHEST)),
-            bgcolor="surfaceVariant",
+            visible=False,
+            height=0,
         )
         if app_bar in view.controls:
             app_bar_index = view.controls.index(app_bar)
-            view.controls.insert(app_bar_index + 1, shared_toolbar)
+            view.controls.insert(app_bar_index + 1, hidden_profile_toolbar)
         else:
-            view.controls.insert(0, shared_toolbar)
+            view.controls.insert(0, hidden_profile_toolbar)
         view.controls.append(return_warning_panel)
         apply_background(view)
         page.views.append(view)

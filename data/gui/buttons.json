@@ -320,6 +320,30 @@
     "button_080": {
       "text": "View update",
       "source": "src/skill_reroller/update_view.py"
+    },
+    "button_081": {
+      "text": "Back to inventory",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "button_082": {
+      "text": "My Armory",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "button_083": {
+      "text": "My Target Weapons",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "button_084": {
+      "text": "Delete weapon",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "button_085": {
+      "text": "Add to My Armory",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "button_086": {
+      "text": "Edit weapon",
+      "source": "src/skill_reroller/armory_view.py"
     }
   }
 }

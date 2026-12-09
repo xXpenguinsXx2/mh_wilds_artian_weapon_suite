@@ -78,6 +78,21 @@ class SuiteHomeTests(unittest.TestCase):
             if isinstance(control, ft.Text) and isinstance(control.value, str)
         )
 
+    def test_profile_icon_is_green_when_selected_and_has_profile_context(self):
+        icon = next(
+            c for c in self.page.views[0].controls[0].actions
+            if isinstance(c, ft.IconButton) and c.icon == ft.Icons.ACCOUNT_CIRCLE
+        )
+        self.assertEqual(icon.color, ft.Colors.GREEN)
+        self.assertIn(self.profile.name, icon.tooltip)
+        self.assertIn(self.profile.folder, icon.tooltip)
+
+        selector = next(c for c in self.controls() if isinstance(c, ft.Dropdown))
+        selector.value = None
+        selector.on_change(None)
+        self.assertEqual(icon.color, ft.Colors.RED)
+        self.assertEqual(icon.tooltip, "No Character Profile selected")
+
     def test_new_profile_entry_is_last_grey_action_and_cancel_preserves_profile(self):
         selector = next(c for c in self.controls() if isinstance(c, ft.Dropdown))
         action = selector.options[-1]

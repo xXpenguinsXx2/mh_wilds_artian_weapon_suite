@@ -648,7 +648,7 @@
       "source": "src/skill_reroller/weapon_table_visualizer.py:541"
     },
     "text_161": {
-      "text": "Left-click and drag anywhere on the table to pan it. Reset pan returns to the top-left corner.",
+      "text": "Drag or use the scroll wheel over the table to pan. Reset pan returns to the top-left corner.",
       "source": "src/skill_reroller/weapon_table_visualizer.py:551"
     },
     "text_162": {
@@ -746,6 +746,38 @@
     "text_185": {
       "text": "Last check: {time}. {result}",
       "source": "src/skill_reroller/update_view.py"
+    },
+    "text_186": {
+      "text": "Hover over or focus a weapon to see its skills.",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_187": {
+      "text": "No target weapons saved yet.",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_188": {
+      "text": "Target #{number}",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_189": {
+      "text": "Delete this {collection} weapon? This cannot be undone.",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_190": {
+      "text": "Added to My Armory. Infusion, Focus, and reinforcement bonuses are unknown and left blank; the target remains saved.",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_191": {
+      "text": "No bonus",
+      "source": "src/skill_reroller/armory_view.py"
+    },
+    "text_192": {
+      "text": "Iterator: {index}",
+      "source": "src/skill_reroller/weapon_table_visualizer.py"
+    },
+    "text_193": {
+      "text": "Hover over a weapon to see its skills.",
+      "source": "src/skill_reroller/weapon_table_visualizer.py"
     }
   }
 }

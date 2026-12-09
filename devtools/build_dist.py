@@ -19,6 +19,15 @@ RELEASE_FILES = (
     "data/gui/titles.json", "data/gui/labels.json", "data/gui/tooltips.json",
     "data/gui/hints.json", "data/gui/options.json", "data/gui/statuses.json",
     "data/gui/help.json", "data/gui/text.json",
+    "data/gui/images/GS.png", "data/gui/images/LS.png", "data/gui/images/SnS.png",
+    "data/gui/images/DB.png", "data/gui/images/Ha.png", "data/gui/images/HH.png",
+    "data/gui/images/La.png", "data/gui/images/GL.png", "data/gui/images/SA.png",
+    "data/gui/images/CB.png", "data/gui/images/IG.png", "data/gui/images/LBG.png",
+    "data/gui/images/HBG.png", "data/gui/images/Bow.png",
+    "data/gui/images/Fire.png", "data/gui/images/Water.png", "data/gui/images/Thunder.png",
+    "data/gui/images/Ice.png", "data/gui/images/Dragon.png", "data/gui/images/Poison.png",
+    "data/gui/images/Paralysis.png", "data/gui/images/Sleep.png", "data/gui/images/Blast.png",
+    "data/gui/images/Non-elemental.png",
 )
 
 LAUNCHER = r"""@echo off

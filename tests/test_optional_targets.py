@@ -723,6 +723,7 @@ class OptionalTargetTests(unittest.TestCase):
         )
         checks = {c.label: c for c in controls if isinstance(c, ft.Checkbox)}
         self.assertEqual(set(checks), {"Bow / Fire (1 pending)", "Bow / Ice (1 pending)"})
+        self.assertEqual(len([c for c in controls if isinstance(c, ft.Image)]), 4)
         for check in checks.values():
             check.value = False
             check.on_change(None)

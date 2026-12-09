@@ -50,6 +50,30 @@ class TargetedWeaponListTests(unittest.TestCase):
         self.assertEqual(legacy.read_bytes(), before)
         self.assertEqual(len(TargetedWeaponList(self.root, "abcdef").weapons), 1)
 
+    def test_remove_preserves_legacy_source_and_rejects_stale_snapshot(self):
+        self.targets.add("Bow", "Fire", IMAGE, RECORD)
+        legacy = self.root / "targeted_weapons.json"
+        self.targets.path.rename(legacy)
+        before = legacy.read_bytes()
+        loaded = TargetedWeaponList(self.root, "abcdef")
+        selected = loaded.weapons[0]
+        loaded.add("Bow", "Fire", IMAGE, {**RECORD, "sha256": "b" * 64})
+        with self.assertRaisesRegex(ValueError, "collection changed"):
+            loaded.remove(selected)
+        updated = TargetedWeaponList(self.root, "abcdef")
+        updated.remove(updated.weapons[0])
+        self.assertEqual(TargetedWeaponList(self.root, "abcdef").weapons, [])
+        self.assertEqual(legacy.read_bytes(), before)
+
+    def test_failed_remove_preserves_target_file(self):
+        self.targets.add("Bow", "Fire", IMAGE, RECORD)
+        before = self.targets.path.read_bytes()
+        with patch.object(Path, "replace", side_effect=OSError("locked")):
+            with self.assertRaisesRegex(OSError, "locked"):
+                self.targets.remove(self.targets.weapons[0])
+        self.assertEqual(self.targets.path.read_bytes(), before)
+        self.assertEqual(len(self.targets.weapons), 1)
+
     def test_updates_snapshot_and_keeps_weapon_element_and_profile_separate(self):
         self.targets.add("Bow", "Fire", IMAGE, RECORD)
         self.targets.add("Bow", "Fire", IMAGE, {**RECORD, "sha256": "b" * 64})

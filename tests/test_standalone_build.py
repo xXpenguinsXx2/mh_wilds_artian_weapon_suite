@@ -9,6 +9,7 @@ import pytest
 
 from devtools.build_standalone import download_verified, prepare_resources
 from src.skill_reroller import ocr_handler
+from src.skill_reroller.scope_icons import ELEMENT_ICON_FILES, WEAPON_ICON_FILES
 
 
 def test_download_verifies_before_replacing_previous_file(tmp_path):
@@ -52,6 +53,9 @@ def test_resource_staging_sanitizes_config_and_excludes_private_data(tmp_path):
     assert not (tmp_path / "src" / "skill_reroller" / "capture_environment.json").exists()
     assert not (tmp_path / "devtools").exists()
     assert (tmp_path / "data" / "gui" / "errors.json").is_file()
+    for name in {*WEAPON_ICON_FILES.values(), *ELEMENT_ICON_FILES.values()}:
+        path = root / "data" / "gui" / "images" / name
+        assert (tmp_path / "data" / "gui" / "images" / path.name).read_bytes() == path.read_bytes()
     assert (tmp_path / "data" / "ocr" / "LICENSE-APACHE-2.0").is_file()
     manifest = json.loads((tmp_path / "resource-files.json").read_text())
     assert "private.txt" not in manifest

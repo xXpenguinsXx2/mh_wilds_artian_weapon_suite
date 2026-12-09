@@ -196,6 +196,14 @@
     "tooltip_049": {
       "text": "Edit interface text",
       "source": "src/skill_reroller/gui.py"
+    },
+    "tooltip_050": {
+      "text": "Character Profile: {name} ({folder})",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "tooltip_051": {
+      "text": "No Character Profile selected",
+      "source": "src/skill_reroller/gui.py"
     }
   }
 }

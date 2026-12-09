@@ -2,11 +2,14 @@ import json
 import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from threading import Lock
 from typing import TypedDict
 
 from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .weapon_results import SkillResult, valid_result_image
 from .ui_strings import ui_text
+
+_write_lock = Lock()
 
 
 class TargetedWeapon(SkillResult):
@@ -75,17 +78,36 @@ class TargetedWeaponList:
             "primary": record["primary"], "secondary": record["secondary"],
         }
         _validate_target(target)
-        updated = self.weapons.copy()
+        with _write_lock:
+            current = TargetedWeaponList(self.path.parent, self.profile)
+            updated = current.weapons.copy()
+            return self._add_to_list(updated, target)
+
+    def _add_to_list(self, updated: list[TargetedWeapon], target: TargetedWeapon) -> bool:
         for index, existing in enumerate(updated):
             if (existing["weapon"], existing["element"], existing["index"]) == (
-                weapon, element, target["index"],
+                target["weapon"], target["element"], target["index"],
             ):
                 if existing == target and self.path.exists():
+                    self.weapons = updated
                     return False
                 updated[index] = target
                 break
         else:
             updated.append(target)
+        self._write(updated)
+        return True
+
+    def remove(self, target: TargetedWeapon) -> None:
+        with _write_lock:
+            current = TargetedWeaponList(self.path.parent, self.profile)
+            updated = current.weapons.copy()
+            if target not in updated:
+                raise ValueError(ui_text('error_256'))
+            updated.remove(target)
+            self._write(updated)
+
+    def _write(self, updated: list[TargetedWeapon]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = None
         try:
@@ -102,4 +124,3 @@ class TargetedWeaponList:
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
         self.weapons = updated
-        return True

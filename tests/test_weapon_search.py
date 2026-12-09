@@ -13,6 +13,8 @@ from src.skill_reroller.profile_report import (
     archive_compacted_results, compactable_result_files, generate_master_parquet,
 )
 from src.skill_reroller.weapon_results import WeaponResults
+from src.skill_reroller.config import ELEMENTS, WEAPONS
+from src.skill_reroller.scope_icons import ELEMENT_ICON_FILES, WEAPON_ICON_FILES, element_option, weapon_option
 
 
 PRIMARY = "Jin Dahaad's Revolt"
@@ -156,6 +158,37 @@ class WeaponSearchGuiTests(unittest.TestCase):
         results.save()
         return path, image_bytes
 
+    def test_scope_icons_cover_catalog_and_keep_option_values(self):
+        image_dir = Path(__file__).resolve().parents[1] / "data" / "gui" / "images"
+        self.assertEqual(set(WEAPON_ICON_FILES), set(WEAPONS))
+        self.assertEqual(set(ELEMENT_ICON_FILES), set(ELEMENTS))
+        for value, filename in [*WEAPON_ICON_FILES.items(), *ELEMENT_ICON_FILES.items()]:
+            option = weapon_option(value) if value in WEAPON_ICON_FILES else element_option(value)
+            self.assertEqual(option.key, value)
+            self.assertIsInstance(option.leading_icon, ft.Image)
+            self.assertIn(option.leading_icon, option._get_children())
+            self.assertEqual(base64.b64decode(option.leading_icon.src_base64), (image_dir / filename).read_bytes())
+
+    def test_capture_dropdowns_show_icons_without_changing_values(self):
+        self.page.go("/reroll")
+        weapon = self.field("Weapon type")
+        element = self.field("Element / status")
+        self.assertEqual({option.key for option in weapon.options}, set(WEAPONS))
+        self.assertTrue(all(isinstance(option.leading_icon, ft.Image) for option in weapon.options))
+        self.assertEqual({option.key for option in element.options}, set(ELEMENTS))
+        self.assertTrue(all(isinstance(option.leading_icon, ft.Image) for option in element.options))
+
+    def test_non_elemental_search_result_shows_both_icons(self):
+        results = WeaponResults(self.profile_root, self.profile.folder, "Bow", "None / Non-elemental")
+        results.set_manual_result(1, PRIMARY, SECONDARY)
+        results.save()
+        self.page.go("/search")
+        self.select_primary()
+        self.button("Find weapons").on_click(None)
+        card = next(c for c in self.controls() if isinstance(c, ft.Card))
+        self.assertEqual(len([c for c in walk(card) if isinstance(c, ft.Image)]), 2)
+        self.assertIn("Bow / None / Non-elemental", self.texts())
+
     def test_all_scopes_and_independent_filters_keep_result_actions_scoped(self):
         self.save_result()
         for weapon, element in (("Hammer", "Fire"), ("Bow", "Water")):
@@ -184,6 +217,8 @@ class WeaponSearchGuiTests(unittest.TestCase):
         cards = [c for c in self.controls() if isinstance(c, ft.Card)]
         hammer = next(c for c in cards if any(isinstance(t, ft.Text) and t.value == "Hammer / Fire"
                                             for t in walk(c)))
+        images = [c for c in walk(hammer) if isinstance(c, ft.Image)]
+        self.assertEqual(len(images), 2)
         preview_button = next(c for c in walk(hammer) if isinstance(c, ft.ElevatedButton)
                               and c.text == "Preview")
         with patch("src.skill_reroller.gui.read_capture_image") as preview:
@@ -214,11 +249,13 @@ class WeaponSearchGuiTests(unittest.TestCase):
         weapon = self.field("Weapon type")
         element = self.field("Element / status")
         self.assertEqual({o.key for o in weapon.options}, {"Bow", "Hammer"})
+        self.assertTrue(all(isinstance(option.leading_icon, ft.Image) for option in weapon.options))
         self.assertEqual(element.options, [])
         self.assertTrue(element.disabled)
         weapon.value = "Bow"
         weapon.on_change(Mock(control=weapon))
         self.assertEqual({o.key for o in element.options}, {"Fire", "Water"})
+        self.assertTrue(all(isinstance(option.leading_icon, ft.Image) for option in element.options))
         self.assertFalse(element.disabled)
         element.value = "Water"
         weapon.value = "Hammer"
@@ -253,6 +290,7 @@ class WeaponSearchGuiTests(unittest.TestCase):
         weapon = self.field("Weapon type")
         element = self.field("Element / status")
         self.assertEqual({o.key for o in weapon.options}, {"Bow", "Hammer"})
+        self.assertTrue(all(isinstance(option.leading_icon, ft.Image) for option in weapon.options))
         weapon.value = "Bow"
         weapon.on_change(Mock(control=weapon))
         self.assertEqual({o.key for o in element.options}, {"Fire"})
@@ -288,7 +326,7 @@ class WeaponSearchGuiTests(unittest.TestCase):
         self.assertIn(PRIMARY, text)
         self.assertIn(SECONDARY, text)
         self.assertIn("Bow / Fire", text)
-        self.assertFalse(any(isinstance(c, ft.Image) and c.src_base64 for c in self.controls()))
+        self.assertFalse(any(isinstance(c, ft.Image) and not c.exclude_from_semantics for c in self.controls()))
         preview = self.button("Preview")
         preview.on_click(None)
         dialog = self.page.open.call_args.args[0]
@@ -300,7 +338,7 @@ class WeaponSearchGuiTests(unittest.TestCase):
         dialog.actions[0].on_click(None)
         self.page.close.assert_called_once_with(dialog)
         self.assertFalse(
-            any(isinstance(c, ft.Image) and c.visible and c.src_base64 for c in self.controls())
+            any(isinstance(c, ft.Image) and not c.exclude_from_semantics for c in self.controls())
         )
         after = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(after, before)
@@ -341,7 +379,7 @@ class WeaponSearchGuiTests(unittest.TestCase):
                     path.write_bytes(b"overwritten screenshot")
                 self.button("Preview").on_click(None)
                 self.assertIn("Index 2", self.texts())
-                self.assertFalse(any(isinstance(c, ft.Image) and c.src_base64 for c in self.controls()))
+                self.assertFalse(any(isinstance(c, ft.Image) and not c.exclude_from_semantics for c in self.controls()))
                 snackbar = self.page.open.call_args.args[0]
                 self.assertIsInstance(snackbar, ft.SnackBar)
                 self.assertEqual(snackbar.bgcolor, ft.Colors.RED)

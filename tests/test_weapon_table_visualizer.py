@@ -4,12 +4,15 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import flet as ft
+import flet.canvas as cv
 
 from src.skill_reroller.config import ELEMENTS, WEAPONS, GROUP_SKILLS, SERIES_SKILLS
 from src.skill_reroller.profiles import ProfileStore
 from src.skill_reroller.targeted_weapons import TargetedWeaponList
 from src.skill_reroller.weapon_results import WeaponResults
-from src.skill_reroller.weapon_table_visualizer import weapon_table_visualizer_view
+from src.skill_reroller.weapon_table_visualizer import (
+    GRID_HEADER_HEIGHT, ROW_HEIGHT, VIEWPORT_HEIGHT, weapon_table_visualizer_view,
+)
 
 
 def walk(control):
@@ -81,17 +84,18 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             if isinstance(control, ft.Text)
             and control.value == "GP: 50"
         )
-        checkboxes = [c for c in controls if isinstance(c, ft.Checkbox)]
-        self.assertEqual(len(checkboxes), 2)
-        self.assertFalse(any(c.value for c in checkboxes))
+        def filter_button(name):
+            return next(c for c in walk(view) if isinstance(c, ft.FilledButton) and c.tooltip == name)
+
+        self.assertNotEqual(filter_button("Bow").bgcolor, ft.Colors.YELLOW)
+        self.assertNotEqual(filter_button("Fire").bgcolor, ft.Colors.YELLOW)
+        self.assertTrue(filter_button("Hammer").disabled)
         grid = next(
             c.content for c in controls if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None
         )
         self.assertFalse(grid.controls[0].content.controls[0].content.controls)
-        self.assertTrue(all(
-            c.disabled for c in controls if isinstance(c, ft.OutlinedButton)
-            and c.text in ("Previous page", "Next page")
-        ))
+        self.assertTrue(grid.controls[3].visible)
+        self.assertEqual(grid.controls[3].content.content.value, "Iterator")
         self.assertIn("next upgrade is 51", next(
             c.value for c in controls if isinstance(c, ft.Text) and "next upgrade is" in c.value
         ))
@@ -99,15 +103,21 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         clear_all = next(
             c for c in controls if isinstance(c, ft.TextButton) and c.text == "Clear all"
         )
-        checkboxes[0].on_change(Mock(control=Mock(value=True)))
+        filter_button("Bow").on_click(None)
+        self.assertFalse(grid.controls[0].content.controls[0].content.controls)
+        filter_button("Fire").on_click(None)
         self.assertTrue(grid.controls[0].content.controls[0].content.controls)
+        self.assertFalse(any(
+            isinstance(c, ft.Semantics) and c.label == "Bow / Ice"
+            for c in walk(grid.controls[2])
+        ))
         clear_all.on_click(None)
         controls = list(walk(view))
         self.assertIn("Select one or more populated", next(
             c.value for c in controls if isinstance(c, ft.Text) and "Select one or more populated" in c.value
         ))
-        checkboxes = [c for c in controls if isinstance(c, ft.Checkbox)]
-        self.assertFalse(any(c.value for c in checkboxes))
+        self.assertNotEqual(filter_button("Bow").bgcolor, ft.Colors.YELLOW)
+        self.assertFalse(grid.controls[0].content.controls[0].content.controls)
 
         select_all = next(
             c for c in controls if isinstance(c, ft.TextButton) and c.text == "Select all"
@@ -156,11 +166,8 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             c.value == "GP: 0"
             for c in controls if isinstance(c, ft.Text)
         ))
-        self.assertEqual(
-            [c.label for c in controls if isinstance(c, ft.Checkbox)],
-            ["Water"],
-        )
-        self.assertFalse(any(c.value for c in controls if isinstance(c, ft.Checkbox)))
+        self.assertNotEqual(filter_button("Water").bgcolor, ft.Colors.YELLOW)
+        self.assertTrue(filter_button("Fire").disabled)
         self.assertFalse(grid.controls[0].content.controls[0].content.controls)
         select_all.on_click(None)
         self.assertIn("0  ·  SAVED", "\n".join(
@@ -193,6 +200,244 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         self.assertTrue(self.errors)
         self.assertIn("Could not load Weapon Table Visualizer", self.errors[-1])
 
+    def test_icon_rails_filter_intersections_and_toolbar_is_one_line(self):
+        self.write_results(self.first, "Hammer", "Fire", [50])
+        self.write_results(self.first, "Hammer", "Water", [50])
+        before = {path: path.read_bytes() for path in self.root.rglob("*.json")}
+        _, view, _ = self.make_view({"id": self.first.id})
+        select_all(view)
+
+        def filter_button(name):
+            return next(c for c in walk(view) if isinstance(c, ft.FilledButton) and c.tooltip == name)
+
+        def header_labels():
+            pan = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
+            return [c.label for c in walk(pan.content.controls[2]) if isinstance(c, ft.Semantics)]
+
+        self.assertEqual(header_labels(), ["Hammer / Fire", "Hammer / Water", "Bow / Fire", "Bow / Ice"])
+        self.assertEqual(filter_button("Bow").bgcolor, ft.Colors.YELLOW)
+        self.assertTrue(filter_button("Dragon").disabled)
+        self.assertLess(filter_button("Dragon").content.opacity, filter_button("Fire").content.opacity)
+        self.assertTrue(next(
+            c for c in walk(view) if isinstance(c, ft.Semantics) and c.content is filter_button("Bow")
+        ).selected)
+        filter_button("Fire").on_click(None)
+        self.assertEqual(header_labels(), ["Hammer / Water", "Bow / Ice"])
+        filter_button("Hammer").on_click(None)
+        self.assertEqual(header_labels(), ["Bow / Ice"])
+        filter_button("Ice").on_click(None)
+        self.assertEqual(header_labels(), [])
+        self.assertTrue(filter_button("Bow").bgcolor == ft.Colors.YELLOW)
+
+        toolbar = next(
+            c for c in walk(view) if isinstance(c, ft.Row)
+            and any(isinstance(child, ft.ElevatedButton) and child.text == "Jump to iterator" for child in c.controls)
+        )
+        self.assertFalse(toolbar.wrap)
+        self.assertEqual(
+            [getattr(child, "text", None) for child in toolbar.controls],
+            [None, "Jump to iterator", "Reset pan", "Clear all", "Select all"],
+        )
+        next(c for c in toolbar.controls if getattr(c, "text", None) == "Clear all").on_click(None)
+        self.assertNotEqual(filter_button("Bow").bgcolor, ft.Colors.YELLOW)
+        select_all(view)
+        self.assertEqual(len(header_labels()), 4)
+        self.assertEqual({path: path.read_bytes() for path in before}, before)
+
+    def test_profile_note_and_page_navigation_have_separate_responsive_rows(self):
+        _, view, _ = self.make_view({"id": self.first.id})
+        rows = [c for c in walk(view) if isinstance(c, ft.Row)]
+        note_row = next(
+            row for row in rows
+            if any(isinstance(c, ft.Text) and "next upgrade is" in (c.value or "")
+                   for c in row.controls)
+        )
+        note = next(c for c in note_row.controls if isinstance(c, ft.Text)
+                    and "next upgrade is" in (c.value or ""))
+        nav_row = next(
+            row for row in rows
+            if any(isinstance(c, ft.OutlinedButton) and c.text == "Previous page"
+                   for c in row.controls)
+        )
+        self.assertIsNot(note_row, nav_row)
+        self.assertTrue(note.expand)
+        self.assertEqual(nav_row.scroll, ft.ScrollMode.AUTO)
+        self.assertEqual(
+            [c.text for c in nav_row.controls if isinstance(c, ft.OutlinedButton)],
+            ["Previous page", "Next page", "Go to saved position"],
+        )
+        self.assertFalse(any(isinstance(c, ft.OutlinedButton) for c in note_row.controls))
+
+    def test_known_cells_overlay_iterator_and_keep_skills_only_in_tooltip(self):
+        _, view, _ = self.make_view({"id": self.first.id})
+        select_all(view)
+        jump = next(c for c in walk(view) if isinstance(c, ft.TextField) and c.label == "Iterator")
+        jump.value = "45"
+        next(c for c in walk(view) if isinstance(c, ft.ElevatedButton) and c.text == "Jump to iterator").on_click(None)
+        pan = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
+        rows = pan.content.controls[0].content.controls[0].content.controls
+        indices = pan.content.controls[1].content.controls[0].content.controls
+        row = next(row for row, number in zip(rows, indices, strict=True)
+                   if number.content.controls[0].content.value.split()[0] == "45")
+        unknown, known = row.content.controls
+        self.assertEqual([c.value for c in walk(unknown) if isinstance(c, ft.Text)], ["Unknown"])
+        self.assertFalse(any(isinstance(c, ft.Image) for c in walk(unknown)))
+        self.assertEqual(len([c for c in walk(known) if isinstance(c, ft.Image)]), 2)
+        self.assertEqual([c.value for c in walk(known) if isinstance(c, ft.Text)], ["45"])
+        self.assertIn("Iterator: 45", known.tooltip)
+        self.assertIn(SERIES_SKILLS[0], known.tooltip)
+        self.assertIn(GROUP_SKILLS[0], known.tooltip)
+        self.assertIsNone(known.on_hover)
+        self.assertFalse(any(
+            isinstance(c, ft.Text) and (
+                SERIES_SKILLS[0] in (c.value or "") or "Hover over a weapon" in (c.value or "")
+            )
+            for c in walk(view)
+        ))
+
+    def test_jump_and_saved_position_are_visible_with_virtualized_rows(self):
+        _, view, _ = self.make_view({"id": self.first.id})
+        select_all(view)
+        pan = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
+        index_layer = pan.content.controls[1].content.controls[0]
+
+        def assert_visible(index):
+            rows = index_layer.content.controls
+            row = next(i for i, control in enumerate(rows)
+                       if control.content.controls[0].content.value.split()[0] == str(index))
+            top = index_layer.top + row * ROW_HEIGHT
+            self.assertGreaterEqual(top, 0)
+            self.assertLessEqual(top + ROW_HEIGHT, VIEWPORT_HEIGHT - GRID_HEADER_HEIGHT)
+            self.assertLess(len(rows), 25)
+
+        assert_visible(50)
+        jump = next(c for c in walk(view) if isinstance(c, ft.TextField) and c.label == "Iterator")
+        jump.value = "75"
+        next(c for c in walk(view) if isinstance(c, ft.ElevatedButton) and c.text == "Jump to iterator").on_click(None)
+        assert_visible(75)
+        next(c for c in walk(view) if isinstance(c, ft.OutlinedButton) and c.text == "Go to saved position").on_click(None)
+        assert_visible(50)
+
+    def test_rails_align_with_iterator_corner_and_retain_column_headers(self):
+        _, view, _ = self.make_view({"id": self.first.id})
+        pan = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
+        grid = pan.content
+        corner = grid.controls[3]
+        layout = next(c for c in walk(view) if isinstance(c, ft.Row) and any(
+            isinstance(child, ft.Container) and child.content is pan for child in c.controls
+        ))
+        weapons = layout.controls[0]
+        sidebar = weapons.content
+        weapon_rail = sidebar.controls[0]
+        divider = sidebar.controls[1]
+        element_rail = sidebar.controls[2]
+        self.assertEqual(grid.controls[2].top, 0)
+        self.assertEqual(grid.controls[0].top, corner.content.height)
+        element_button = next(c for c in walk(element_rail) if isinstance(c, ft.FilledButton))
+        weapon_button = next(c for c in walk(weapon_rail) if isinstance(c, ft.FilledButton))
+        self.assertGreater(element_button.content.width, weapon_button.content.width)
+        self.assertLessEqual(element_button.content.height, element_button.height)
+        self.assertEqual(divider.color, "#80633A")
+        select_all(view)
+        self.assertTrue(grid.controls[2].content.controls[0].content.controls)
+
+    def test_resize_keeps_all_filters_visible_and_updates_viewport(self):
+        _, view, _ = self.make_view({"id": self.first.id})
+        canvas = next(c for c in walk(view) if isinstance(c, cv.Canvas))
+        layout = canvas.content
+        weapon_panel, table_panel = layout.controls
+        pan = table_panel.content
+        select_all(view)
+        for width, height in ((720, 600), (480, 300), (1200, 900), (640, 240)):
+            canvas.on_resize(Mock(width=width, height=height))
+            sidebar = weapon_panel.content
+            weapon_rail, divider, element_rail = sidebar.controls
+            weapon_buttons = [c for c in walk(weapon_rail) if isinstance(c, ft.FilledButton)]
+            element_buttons = [c for c in walk(element_rail) if isinstance(c, ft.FilledButton)]
+            self.assertEqual(len(weapon_buttons), len(WEAPONS))
+            self.assertEqual(len(element_buttons), len(ELEMENTS))
+            rows = weapon_rail.controls
+            self.assertEqual(len(rows), 7)
+            self.assertTrue(all(len(row.controls) == 2 for row in rows))
+            weapon_height = sum(row.controls[0].content.height for row in rows) + weapon_rail.spacing * (len(rows) - 1)
+            element_rows = element_rail.controls
+            self.assertEqual(len(element_rows), 5)
+            element_height = sum(row.height for row in element_rows) + element_rail.spacing * (len(element_rows) - 1)
+            self.assertAlmostEqual(weapon_height + divider.height + element_height, height)
+            self.assertAlmostEqual(weapon_height, (height - 1) * 7 / 12)
+            self.assertAlmostEqual(element_height, (height - 1) * 5 / 12)
+            self.assertEqual((divider.height, divider.thickness, sidebar.spacing), (1, 1, 0))
+            self.assertIsNone(weapon_panel.bgcolor)
+            self.assertTrue(all(
+                row.height == row.controls[0].content.content.height
+                == row.controls[1].content.content.height for row in element_rows
+            ))
+            self.assertTrue(all(
+                row.controls[0].content.height == row.controls[1].content.height for row in rows
+            ))
+            self.assertLess(weapon_panel.width, width - 100)
+            self.assertIsInstance(element_rail, ft.Column)
+            self.assertEqual(
+                [[c.content.content.tooltip for c in row.controls] for row in element_rows],
+                [
+                    ["Fire", "Poison"],
+                    ["Water", "Paralysis"],
+                    ["Thunder", "Sleep"],
+                    ["Ice", "Blast"],
+                    ["Dragon", "None / Non-elemental"],
+                ],
+            )
+            self.assertEqual(pan.content.height, height - 2)
+            bow = next(c for c in weapon_buttons if c.tooltip == "Bow")
+            before = bow.bgcolor
+            bow.on_click(None)
+            bow = next(c for c in walk(weapon_panel) if isinstance(c, ft.FilledButton) and c.tooltip == "Bow")
+            self.assertNotEqual(bow.bgcolor, before)
+            fire = next(c for c in walk(element_rail) if isinstance(c, ft.FilledButton) and c.tooltip == "Fire")
+            before = fire.bgcolor
+            fire.on_click(None)
+            fire = next(c for c in walk(element_rail) if isinstance(c, ft.FilledButton) and c.tooltip == "Fire")
+            self.assertNotEqual(fire.bgcolor, before)
+
+        canvas.on_resize(Mock(width=1200, height=900))
+        bow = next(c for c in walk(weapon_panel) if isinstance(c, ft.FilledButton) and c.tooltip == "Bow")
+        fire = next(c for c in walk(weapon_panel) if isinstance(c, ft.FilledButton) and c.tooltip == "Fire")
+        self.assertAlmostEqual(bow.content.width, 33.6)
+        self.assertAlmostEqual(fire.content.width, 40.8)
+        self.assertTrue(canvas.expand)
+        self.assertFalse(any(isinstance(c, ft.ListView) for c in walk(view)))
+        self.assertFalse(any(isinstance(c, ft.Text) and "populated tables selected" in (c.value or "") for c in walk(view)))
+        self.assertFalse(any(
+            isinstance(c, ft.Text) and c.visible and "aligned rows" in (c.value or "")
+            for c in walk(view)
+        ))
+
+    def test_scroll_wheel_pans_both_axes_and_clamps_at_edges(self):
+        page, view, _ = self.make_view({"id": self.first.id})
+        page.width = 220
+        select_all(view)
+        pan = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
+        reset = next(c for c in walk(view) if isinstance(c, ft.OutlinedButton) and c.text == "Reset pan")
+        reset.on_click(None)
+        layer = pan.content.controls[0].content.controls[0]
+        header = pan.content.controls[2].content.controls[0]
+        index = pan.content.controls[1].content.controls[0]
+        page.update.reset_mock()
+        pan.on_scroll(Mock(scroll_delta_x=25, scroll_delta_y=30))
+        self.assertEqual((layer.left, layer.top), (-25, -30))
+        self.assertEqual(header.left, layer.left)
+        self.assertEqual(index.top, layer.top)
+        page.update.assert_called_once_with(layer, header, index)
+        pan.on_scroll(Mock(scroll_delta_x=100000, scroll_delta_y=100000))
+        edge = (layer.left, layer.top)
+        pan.on_scroll(Mock(scroll_delta_x=100000, scroll_delta_y=100000))
+        self.assertEqual((layer.left, layer.top), edge)
+        pan.on_scroll(Mock(scroll_delta_x=-100000, scroll_delta_y=-100000))
+        self.assertEqual((layer.left, layer.top), (0, 0))
+        next(c for c in walk(view) if isinstance(c, ft.TextButton) and c.text == "Clear all").on_click(None)
+        pan.on_scroll(Mock(scroll_delta_x=30, scroll_delta_y=30))
+        self.assertFalse(layer.content.controls)
+
     def test_right_click_targets_exact_cell_and_binds_original_profile(self):
         selected_profile = {"id": self.first.id}
         before = {path: path.read_bytes() for path in self.root.rglob("*.json")}
@@ -218,8 +463,8 @@ class WeaponTableVisualizerTests(unittest.TestCase):
                 if texts == ["Unknown", "Unknown"]:
                     self.assertNotIsInstance(cell, ft.GestureDetector)
         pan_area = next(c for c in controls if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
-        header_texts = [c.value for c in walk(pan_area.content.controls[2]) if isinstance(c, ft.Text)]
-        self.assertEqual(header_texts[:3], ["Bow_Fire", "Primary", "Secondary"])
+        header_labels = [c.label for c in walk(pan_area.content.controls[2]) if isinstance(c, ft.Semantics)]
+        self.assertEqual(header_labels[:2], ["Bow / Fire", "Bow / Ice"])
         self.assertFalse(any("+" in text for text in (
             c.value for c in walk(grid) if isinstance(c, ft.Text) and isinstance(c.value, str)
         )))
@@ -238,10 +483,9 @@ class WeaponTableVisualizerTests(unittest.TestCase):
             c for c in walk(view) if isinstance(c, ft.Container) and c.bgcolor == ft.Colors.YELLOW
         ]
         self.assertEqual(len(yellow_cells), 1)
-        self.assertEqual(
-            [c.value for c in walk(yellow_cells[0]) if isinstance(c, ft.Text)],
-            [SERIES_SKILLS[0], GROUP_SKILLS[0]],
-        )
+        self.assertIn("80", [c.value for c in walk(yellow_cells[0]) if isinstance(c, ft.Text)])
+        self.assertIn(SERIES_SKILLS[0], yellow_cells[0].tooltip)
+        self.assertIn(GROUP_SKILLS[0], yellow_cells[0].tooltip)
         targets = TargetedWeaponList(self.first.output_dir(self.root), self.first.folder)
         self.assertEqual(len(targets.weapons), 1)
         target = targets.weapons[0]
@@ -287,6 +531,9 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         select_all(view)
 
         def gesture_at(index):
+            jump = next(c for c in walk(view) if isinstance(c, ft.TextField) and c.label == "Iterator")
+            jump.value = str(index)
+            next(c for c in walk(view) if isinstance(c, ft.ElevatedButton) and c.text == "Jump to iterator").on_click(None)
             pan_area = next(c for c in walk(view) if isinstance(c, ft.GestureDetector) and c.on_pan_update is not None)
             grid = pan_area.content.controls[0].content.controls[0].content
             numbers = pan_area.content.controls[1].content.controls[0].content
@@ -322,7 +569,8 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         self.assertEqual(added[0][-1]["index"], 80)
 
     def test_left_drag_pans_table_within_bounds_and_reset_returns_home(self):
-        _, view, _ = self.make_view({"id": self.first.id})
+        page, view, _ = self.make_view({"id": self.first.id})
+        page.width = 220
         select_all(view)
         controls = list(walk(view))
         pan_area = next(
@@ -332,6 +580,7 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         index_layer = pan_area.content.controls[1].content.controls[0]
         header_layer = pan_area.content.controls[2].content.controls[0]
         corner_layer = pan_area.content.controls[3]
+        next(c for c in controls if isinstance(c, ft.OutlinedButton) and c.text == "Reset pan").on_click(None)
         self.assertEqual((layer.left, layer.top), (0, 0))
 
         pan_area.on_pan_update(Mock(delta_x=-120, delta_y=-90))
@@ -378,8 +627,8 @@ class WeaponTableVisualizerTests(unittest.TestCase):
                 self.assertLess(len(list(walk(pan_area))), 1200)
             self.assertTrue(all(len(call.args) == 3 for call in page.update.call_args_list))
             header = pan_area.content.controls[2].content.controls[0].content
-            self.assertTrue(any(c.value == f"{WEAPONS[-1]}_{ELEMENTS[-1]}"
-                                for c in walk(header) if isinstance(c, ft.Text)))
+            self.assertTrue(any(c.label == f"{WEAPONS[-1]} / {ELEMENTS[-1]}"
+                                for c in walk(header) if isinstance(c, ft.Semantics)))
             page.width = 1200
             pan_area.on_pan_update(Mock(delta_x=0, delta_y=0))
             self.assertLess(len(list(walk(pan_area))), 1700)
@@ -411,11 +660,11 @@ class WeaponTableVisualizerTests(unittest.TestCase):
         self.assertTrue(all(
             c.color == ft.Colors.BLACK for c in walk(yellow()[0]) if isinstance(c, ft.Text)
         ))
-        ice = next(c for c in walk(view) if isinstance(c, ft.Checkbox) and c.label == "Ice")
-        ice.on_change(Mock(control=Mock(value=False)))
+        ice = next(c for c in walk(view) if isinstance(c, ft.FilledButton) and c.tooltip == "Ice")
+        ice.on_click(None)
         self.assertEqual(len(yellow()), 0)
-        ice = next(c for c in walk(view) if isinstance(c, ft.Checkbox) and c.label == "Ice")
-        ice.on_change(Mock(control=Mock(value=True)))
+        ice = next(c for c in walk(view) if isinstance(c, ft.FilledButton) and c.tooltip == "Ice")
+        ice.on_click(None)
         self.assertEqual(len(yellow()), 1)
         selected_profile["id"] = self.second.id
         reload()
