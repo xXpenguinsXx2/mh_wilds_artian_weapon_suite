@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from .ui_strings import ui_text
+from .app_paths import PATHS
 
 
-ENVIRONMENT_FILE = Path(__file__).with_name("capture_environment.json")
+ENVIRONMENT_FILE = PATHS.settings / "capture_environment.json"
 SKILL_PRESETS = {
     "1080p": (0.8, 0.49306, 1.0, 0.55556),
     "1440p": (0.8, 0.49306, 1.0, 0.55556),

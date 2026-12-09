@@ -1,8 +1,8 @@
 import tomllib
-from pathlib import Path
+from .app_paths import PATHS
 
 # Configuration file path
-CONFIG_FILE = Path(__file__).parent / "config.toml"
+CONFIG_FILE = PATHS.configuration()
 
 # Load configuration
 with open(CONFIG_FILE, "rb") as f:

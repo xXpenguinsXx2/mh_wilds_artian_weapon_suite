@@ -129,7 +129,7 @@ class TargetedWeaponGuiTests(unittest.TestCase):
             create_app(self.page)
         self.controls = list(walk(self.page.views[-1]))
         for label, value in (("Weapon type", "Bow"), ("Element / status", "Fire")):
-            next(c for c in self.controls if getattr(c, "label", None) == label).value = value
+            next(c for c in self.controls if getattr(c, "hint_text", None) == label).value = value
         next(c for c in self.controls if isinstance(c, ft.Dropdown) and c.hint_text == "Primary Skill").value = PRIMARY
         next(
             c for c in self.controls if isinstance(c, ft.ElevatedButton) and c.text == "Find weapons"
@@ -145,7 +145,7 @@ class TargetedWeaponGuiTests(unittest.TestCase):
         for button in self.buttons:
             row = next(c for c in self.controls if isinstance(c, ft.Row) and button in c.controls)
             self.assertEqual(row.controls[row.controls.index(button) + 1].text, "Preview")
-        next(c for c in self.controls if getattr(c, "label", None) == "Weapon type").value = "Hammer"
+        next(c for c in self.controls if getattr(c, "hint_text", None) == "Weapon type").value = "Hammer"
         self.buttons[0].on_click(None)
         self.buttons[0].on_click(None)
         self.buttons[1].on_click(None)

@@ -1,9 +1,32 @@
 from paddleocr import PaddleOCR
 import logging
+import sys
+from pathlib import Path
 import numpy as np
 from typing import List
 from .config import OCR_LANG
 from .ui_strings import ui_text
+
+
+def bundled_model_options(lang: str) -> dict:
+    if not getattr(sys, "frozen", False):
+        return {"lang": lang}
+    root = Path(__file__).resolve().parents[2] / "data" / "ocr"
+    if lang != "en":
+        raise RuntimeError(ui_text("error_253", path=root))
+    detection = root / "PP-OCRv5_server_det"
+    recognition = root / "en_PP-OCRv5_mobile_rec"
+    for model in (detection, recognition):
+        for name in ("inference.json", "inference.pdiparams", "inference.yml"):
+            if not (model / name).is_file():
+                raise RuntimeError(ui_text("error_253", path=model / name))
+    return {
+        "text_detection_model_name": detection.name,
+        "text_detection_model_dir": str(detection),
+        "text_recognition_model_name": recognition.name,
+        "text_recognition_model_dir": str(recognition),
+        "device": "cpu",
+    }
 
 
 class OCRHandler:
@@ -11,7 +34,7 @@ class OCRHandler:
         self.logger = logging.getLogger(__name__)
         try:
             self.ocr = PaddleOCR(
-                lang=lang,
+                **bundled_model_options(lang),
                 use_doc_orientation_classify=False,
                 use_doc_unwarping=False,
                 use_textline_orientation=False,

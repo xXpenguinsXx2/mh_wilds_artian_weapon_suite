@@ -16,7 +16,7 @@ from .platform_support import stop_key_pressed
 from .profiles import MIN_REROLL_DELAY
 from .screen_reader import ScreenReader
 from .utils import closest_skill, confident_skill
-from .ui_strings import ui_text
+from .ui_strings import ui_join, ui_text
 
 DELAY_TEST_START = 5.0
 DELAY_TEST_STEP = 0.5
@@ -68,6 +68,7 @@ def measure_reroll_delay(
 def environment_view(
     page, work_lock, show_error, show_status, *, save_reroll_delay=None, on_reroll_started=None,
     appearance: ft.Control | None = None, storage: ft.Control | None = None,
+    updates: ft.Control | None = None,
 ):
     preset_labels = {
         "1080p": ui_text("option_005"),
@@ -133,7 +134,7 @@ def environment_view(
             show_error(ui_text('error_047', ex=ex))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_250'))
             return
         locked = [preset, *coordinates, select_button, test_button, save_button, delay_test_button, save_delay_button]
         for control in locked:
@@ -180,7 +181,7 @@ def environment_view(
                         ui_text('text_034')
                         if accepted else ui_text('text_035')
                     )
-                    ocr_result.value = "\n".join(lines)
+                    ocr_result.value = ui_join("\n", lines)
                     height, width = image.shape[:2]
                     status.value = (
                         ui_text('status_006', width=width, height=height, **{'crop.shape[1]': crop.shape[1]}, **{'crop.shape[0]': crop.shape[0]})
@@ -203,7 +204,7 @@ def environment_view(
 
     def run_delay_test(e):
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_250'))
             return
         locked = [preset, *coordinates, select_button, test_button, save_button, delay_test_button, save_delay_button]
         for control in locked:
@@ -221,7 +222,7 @@ def environment_view(
         def show_step(result: DelayStep):
             outcome = "revealed" if result.revealed else ui_text('error_051', **{'result.note': result.note})
             lines.append(ui_text('text_036', **{'result.delay': result.delay}, outcome=outcome))
-            delay_results.value = "\n".join(lines)
+            delay_results.value = ui_join("\n", lines)
             page.update()
 
         def run():
@@ -308,6 +309,7 @@ def environment_view(
             leading=ft.IconButton(ft.Icons.ARROW_BACK, on_click=lambda _: page.go("/")),
         ),
         ft.ListView(controls=[
+            *([updates, ft.Divider()] if updates is not None else []),
             *(
                 [ft.Text(ui_text('text_037'), size=22, weight=ft.FontWeight.BOLD), storage, ft.Divider()]
                 if storage is not None else []

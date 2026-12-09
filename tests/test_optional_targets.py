@@ -13,10 +13,11 @@ from src.skill_reroller.gui import create_app
 from src.skill_reroller.capture_batch import capture_folder, profile_capture_prefix
 from src.skill_reroller.game_logic import GameLogic
 from src.skill_reroller.input_manager import ReturnToTitleError
-from src.skill_reroller.config import GROUP_SKILLS, SERIES_SKILLS
+from src.skill_reroller.config import GROUP_SKILLS, SERIES_SKILLS, STOP_KEY
 from src.skill_reroller.profiles import CaptureSettings, ProfileStore
 from src.skill_reroller.profile_report import generate_master_parquet
 from src.skill_reroller.weapon_results import WeaponResults
+from src.skill_reroller.ui_strings import ui_text
 
 
 def walk(control):
@@ -576,7 +577,7 @@ class OptionalTargetTests(unittest.TestCase):
         mode.value = True
         mode.on_change(None)
         self.assertIn(
-            "Resume automatic capture, or return to title without saving and reload your character.",
+            ui_text("text_068"),
             warning.content.controls[0].value,
         )
         for route in ("/", "/process", "/search", "/position", "/settings", "/visualize", "/reroll"):
@@ -682,16 +683,14 @@ class OptionalTargetTests(unittest.TestCase):
             call.args[0].content.value for call in page.open.call_args_list
             if isinstance(call.args[0], ft.SnackBar)
         ]
-        self.assertTrue(any(
-            "will stop once the current roll has been captured" in message for message in messages
-        ))
+        self.assertIn(ui_text("status_020", **{"STOP_KEY.title()": STOP_KEY.title()}), messages)
         self.assertEqual(run.text, "resume capture")
 
         with (
             patch("src.skill_reroller.game_logic.OCRHandler"),
             patch("src.skill_reroller.game_logic.ScreenReader"),
             patch("src.skill_reroller.game_logic.InputManager"),
-            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=True),
+            patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=True),
         ):
             notify = Mock()
             game = GameLogic(target_combination=[], on_stop_requested=notify)
@@ -923,7 +922,7 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.InputManager") as inputs,
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
             patch.object(GameLogic, "_sleep_with_check", autospec=True, side_effect=stop_during_animation),
-            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
+            patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=False),
             patch("src.skill_reroller.gui.setup_logging"),
             patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
             patch("src.skill_reroller.gui.toml.dump"),
@@ -967,7 +966,7 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.InputManager"),
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
             patch.object(GameLogic, "_sleep_with_check", autospec=True, side_effect=sleep),
-            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
+            patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=False),
             patch("src.skill_reroller.gui.setup_logging"),
             patch("src.skill_reroller.gui.toml.load", return_value={"reroll": {}, "output": {}}),
             patch("src.skill_reroller.gui.toml.dump") as dump,
@@ -1009,7 +1008,7 @@ class OptionalTargetTests(unittest.TestCase):
             patch("src.skill_reroller.environment_view.InputManager"),
             patch("src.skill_reroller.environment_view.ScreenReader"),
             patch("src.skill_reroller.environment_view.OCRHandler") as ocr,
-            patch("src.skill_reroller.environment_view.keyboard.is_pressed", return_value=False),
+            patch("src.skill_reroller.environment_view.stop_key_pressed", return_value=False),
             patch("src.skill_reroller.environment_view.time.sleep"),
             patch("src.skill_reroller.environment_view.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
         ):
@@ -1326,7 +1325,7 @@ class OptionalTargetTests(unittest.TestCase):
                 controls = list(walk(page.views[0]))
                 run = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Capture Rerolls")
                 resume = next(c for c in controls if getattr(c, "label", None) == "Temporary Position (TP)")
-                manual = next(c for c in controls if isinstance(c, ft.Button) and c.text == "Manual Capture")
+                manual = next(c for c in controls if isinstance(c, ft.ElevatedButton) and c.text == "Manual Capture")
                 next(c for c in controls if getattr(c, "label", None) == "Global Position (GP)").value = "896"
                 warning = page.views[0].controls[-1]
                 attempts = []

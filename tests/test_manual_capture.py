@@ -24,9 +24,11 @@ def walk(control):
 class ManualCaptureTests(unittest.TestCase):
     def test_required_focus_rejects_missing_or_unfocused_game(self):
         with (
-            patch("src.skill_reroller.input_manager.ctypes.windll.user32") as windows,
+            patch("src.skill_reroller.input_manager.require_automation"),
+            patch("src.skill_reroller.input_manager.ctypes.windll", create=True) as native,
             patch.object(InputManager, "_force_focus") as focus,
         ):
+            windows = native.user32
             manager = InputManager()
             windows.FindWindowW.return_value = 0
             with self.assertLogs(level="ERROR"), self.assertRaisesRegex(RuntimeError, "not found"):

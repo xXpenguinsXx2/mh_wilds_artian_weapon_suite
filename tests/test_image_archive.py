@@ -363,7 +363,7 @@ class ImageArchiveGuiTests(unittest.TestCase):
                 create_app(page)
             controls = list(walk(page.views[0]))
             for label, value in (("Weapon type", "Bow"), ("Element / status", "Fire")):
-                next(c for c in controls if getattr(c, "label", None) == label).value = value
+                next(c for c in controls if getattr(c, "hint_text", None) == label).value = value
             next(c for c in controls if isinstance(c, ft.Dropdown)
                  and c.hint_text == "Primary Skill").value = SKILLS[0]
             next(c for c in controls if isinstance(c, ft.ElevatedButton)

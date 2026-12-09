@@ -13,9 +13,34 @@ The wording or appearance shown in the image may differ slightly after game upda
 
 ### Launching the Tool
 
+Standalone releases are downloaded from the [release page](https://github.com/xXpenguinsXx2/mh_wilds_artian_weapon_suite/releases/latest).
+Choose the Windows x64 **setup.exe** or Linux x64 **AppImage**, not a source archive.
+Windows installs for the current user without administrator rights. On Linux, save the
+AppImage in a user-writable folder, mark it executable in the file manager, and open it
+in desktop mode. These clients include Python, dependencies, and English OCR models;
+normal use does not require an internet connection.
+
+Installed stable releases check for updates after opening. **Settings > Application updates** shows
+the current version and a manual check. Downloads, installation, and closing the app
+each require consent; installation is blocked while another operation is active.
+Settings and local data remain outside the replaceable application files.
+Source checkouts and CI candidate builds do not self-update.
+
+The first standalone release still requires maintainer signing setup and the clean-device
+acceptance checks described in the [release guide](docs/releases.md). SteamOS/Bazzite
+desktop compatibility is a validation target, not a completed hardware certification.
+Gameplay automation remains Windows-only.
+
+#### Legacy ZIP releases
+
 1. Download and extract the release ZIP file. Do not download the **Source code** archive.
 2. Open the extracted folder and double-click **Start Artian Weapon Suite** (`Start Artian Weapon Suite.bat` if Windows shows file extensions). The first launch needs internet access to set up the app. A console window will appear, and startup may take a little while. Later launches should start more quickly.
 3. Optional: To launch from your desktop, right-click **Start Artian Weapon Suite**, choose **Show more options** if shown, then choose **Send to > Desktop (create shortcut)**. Double-click that desktop shortcut whenever you want to open the app. Keep the extracted folder where it is; don't copy the launcher by itself.
+
+When moving from a ZIP to the standalone client, install manually once, then use
+**Settings > Storage > Import settings from an old release ZIP** to select the old extracted folder.
+Restart afterward. Import preserves the existing output/profile location and leaves
+the old folder untouched; it does not move captures or profiles.
 
 ### Running from source on Linux
 
@@ -29,6 +54,39 @@ Double-click [build_release_zip.bat](scripts/build_release_zip.bat). It uses the
 
 The ZIP includes the current app, GUI text dictionaries, locked dependencies for first-run setup, and the bundled `data/master_gl.parquet` as-is. It excludes profile folders, captures, logs, the local environment, and machine-specific capture overrides. The packaged config starts with a fresh relative output folder and no saved character or reroll position; the working config is not changed. Recipients extract the ZIP and open **Start Artian Weapon Suite**. The first launch needs internet access to install dependencies.
 
+### Standalone packaging (maintainers)
+
+Main-branch CI builds and tests candidate clients. Version tags produce the Windows
+installer and Linux AppImage, and the protected publishing job signs the update manifest.
+See the [release guide](docs/releases.md) for signing setup, tag/version rules, selected-version
+rebuilds, packaging commands, recovery, and first-release acceptance. Existing ZIP and
+source workflows remain available.
+
+On the target OS, install the locked build/test dependencies with
+`uv sync --locked --group build --group test`, then run
+`uv run --locked --group build --group test python -m devtools.build_standalone`.
+Linux build hosts need `libgomp1` available to the loader; no root/system changes are
+made by the builder. Build Windows on Windows and Linux on Linux, using x64 Python.
+
+Native payloads go into `dist/standalone/windows/Artian-Weapon-Suite` or
+`dist/standalone/linux/Artian-Weapon-Suite`; the release tooling wraps them into installers
+under `dist/releases`. This does not replace the existing release ZIP.
+The builder downloads two immutable, SHA-256-verified Apache-2.0 OCR models and freezes
+the app with Python and native dependencies. Its resource allowlist excludes local
+profiles, calibration overrides, developer tools, logs, and saved selections.
+Model cards, pinned model revisions, and license/notice files accompany the bundled models.
+
+Every build must pass an executable `--smoke-test`: verify model checksums, load GUI
+dictionaries/backgrounds and the master Parquet ledger, and recognize a generated
+**Scaling Prowess** image with an empty model cache and Python socket connections refused.
+The packaged test also runs from outside the application folder and without the builder's
+Linux library search path. You can run `--smoke-test` on a payload again independently.
+Installed English OCR uses the bundled models explicitly; it never falls back to model downloads.
+
+These checks do **not** certify GUI startup on a clean Windows system, SteamOS/Bazzite
+compatibility, or an end-to-end update. Complete the release guide's acceptance gate
+before publishing supported standalone releases.
+
 ### Source control and local data
 
 Git tracks source, tests, documentation, the GUI text dictionaries, the approved master Parquet ledger, and bundled landscape backgrounds. Local profiles, captures, logs, image libraries, generated releases, and machine-specific calibration are excluded by [.gitignore](.gitignore). These files remain on disk; Git is not a backup of the excluded data.
@@ -40,6 +98,8 @@ The initial committed [config.toml](src/skill_reroller/config.toml) uses a relat
 The JSON dictionaries in [data/gui](data/gui) contain interface labels, buttons, messages, and errors. Edit an entry's `text` and restart the app to see changes. Preserve placeholders such as `{label}` and `{score:.2%}`; they are filled at runtime. Some entries are pieces of longer messages. A few inventory entries have a `note` identifying internal values that are not connected to display text; editing those entries has no effect. Missing or invalid dictionaries and templates are reported as errors. Dictionary `source` references are informational and may become outdated as code changes.
 
 These dictionaries change display text, not game OCR labels, saved values, or controls. Keep safety warnings accurate. Contributors adding a GUI element should add its text under a new category-specific ID in the relevant dictionary and use `ui_text()` to link it to the element; see [agent instructions](docs/agents/AGENT_INSTRUCTIONS.md).
+
+From a source checkout, run `scripts\run_skill_reroller.bat --dev` on Windows or `scripts/run_skill_reroller.sh --dev` on Linux to enable the code-icon text editor. It opens a separate window for the current page; enable the checkbox to include referenced hidden text and messages. Saving updates the JSON dictionary and currently displayed dictionary-backed controls immediately. Text shared with other pages also changes there. Templates must retain their placeholders, and edits made externally since the editor loaded are rejected. Weapon, element, and skill catalog values are not editable here. The release ZIP does not include developer mode.
 
 ### Basic Usage
 

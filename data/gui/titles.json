@@ -64,6 +64,14 @@
     "title_016": {
       "text": "Weapon Table Visualizer",
       "source": "src/skill_reroller/weapon_table_visualizer.py:524"
+    },
+    "title_017": {
+      "text": "Developer: interface text",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "title_018": {
+      "text": "Could not save text",
+      "source": "devtools/gui_text_editor.py"
     }
   }
 }

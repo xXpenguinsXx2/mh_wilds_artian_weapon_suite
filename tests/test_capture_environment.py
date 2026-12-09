@@ -176,7 +176,7 @@ class EnvironmentViewTests(unittest.TestCase):
             patch("src.skill_reroller.environment_view.InputManager") as inputs,
             patch("src.skill_reroller.environment_view.ScreenReader"),
             patch("src.skill_reroller.environment_view.OCRHandler") as ocr,
-            patch("src.skill_reroller.environment_view.keyboard.is_pressed", return_value=False),
+            patch("src.skill_reroller.environment_view.stop_key_pressed", return_value=False),
             patch("src.skill_reroller.environment_view.time.sleep"),
             patch("src.skill_reroller.environment_view.threading.Thread", side_effect=lambda target, daemon: Mock(start=target)),
         ):

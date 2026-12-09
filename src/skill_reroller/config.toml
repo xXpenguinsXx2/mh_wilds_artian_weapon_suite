@@ -47,8 +47,8 @@ target_combinations = [ [ "Gogmapocalypse", "",], [ "Nu Udra's Mutiny", "Scale L
 [selection]
 weapons = [ "Great Sword", "Long Sword", "Sword & Shield", "Dual Blades", "Hammer", "Hunting Horn", "Lance", "Gunlance", "Switch Axe", "Charge Blade", "Insect Glaive", "Light Bowgun", "Heavy Bowgun", "Bow",]
 elements = [ "Fire", "Water", "Thunder", "Ice", "Dragon", "Poison", "Paralysis", "Sleep", "Blast", "None / Non-elemental",]
-last_weapon = "Dual Blades"
-last_element = "Blast"
+last_weapon = "Insect Glaive"
+last_element = "Poison"
 last_character = "Lynceus"
 
 [skills]

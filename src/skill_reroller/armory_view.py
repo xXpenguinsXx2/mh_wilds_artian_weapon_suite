@@ -12,7 +12,7 @@ from .armory import (
 from .config import WEAPONS
 from .profiles import ProfileStore
 from .targeted_weapons import TargetedWeaponList
-from .ui_strings import ui_text
+from .ui_strings import ui_join, ui_text
 
 
 CHARCOAL = "#181713"
@@ -57,7 +57,7 @@ def _weapon_card(number: int, weapon: Acquisition):
     if infusion_lines:
         details.extend([
             _section_label(ui_text('label_007')),
-            ft.Text("\n".join(infusion_lines), color=CREAM, size=12),
+            ft.Text(ui_join("\n", infusion_lines), color=CREAM, size=12),
         ])
 
     reinforcement_lines = []
@@ -75,7 +75,7 @@ def _weapon_card(number: int, weapon: Acquisition):
     if reinforcement_lines:
         details.extend([
             _section_label(ui_text('label_008')),
-            ft.Text("\n".join(reinforcement_lines), color=CREAM, size=12),
+            ft.Text(ui_join("\n", reinforcement_lines), color=CREAM, size=12),
         ])
 
     return ft.Container(

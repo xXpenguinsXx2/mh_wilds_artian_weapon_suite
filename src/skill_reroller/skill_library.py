@@ -18,10 +18,11 @@ from .config import ELEMENTS, GROUP_SKILLS, SERIES_SKILLS, WEAPONS
 from .utils import calculate_similarity
 from .weapon_results import WeaponResults
 from .ui_strings import ui_text
+from .app_paths import PATHS
 
 
 LIBRARY_FILE_NAME = "skill_picture_library.json"
-MASTER_PICTURE_LIBRARY = Path(__file__).resolve().parents[2] / "data" / "master_skill_picture_library.json"
+MASTER_PICTURE_LIBRARY = PATHS.data / "master_skill_picture_library.json"
 SOURCES = ("ocr", "manual", "archive", "result")
 
 

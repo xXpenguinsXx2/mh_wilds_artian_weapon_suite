@@ -7,6 +7,7 @@ import flet as ft
 
 from src.skill_reroller.gui import create_app
 from src.skill_reroller.profiles import ProfileStore
+from src.skill_reroller.ui_strings import ui_text
 
 
 def walk(control):
@@ -150,7 +151,7 @@ class SuiteHomeTests(unittest.TestCase):
         ]
         self.assertEqual(len(future_actions), 1)
         self.assertTrue(all(control.disabled for control in future_actions))
-        self.assertIn("The Monster Hunter Wilds endgame experience shouldn't just be a Gogmazios simulator.", texts)
+        self.assertIn(ui_text("text_142"), texts)
         self.assertNotIn("Welcome,", texts)
         self.assertNotIn("Build your table. Find your next upgrade.", texts)
         self.assertIn("Hunter Profile", texts)

@@ -1,6 +1,6 @@
 [project]
 name = "gogma-artian-weapons-reroll-automation"
-version = "0.1.0"
+version = "0.2.0"
 description = "Add your description here"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -9,12 +9,26 @@ classifiers = [
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
 ]
 dependencies = [
+    "cryptography==46.0.3",
+    "filelock==3.20.1",
     "flet[all]==0.28.3",
     "keyboard==0.13.5",
+    "numpy==2.2.6",
     "opencv-python==4.12.0.88",
     "paddleocr==3.3.2",
     "paddlepaddle==3.2.2",
     "pillow==12.0.0",
+    "platformdirs==4.5.1",
+    "psutil==7.2.0",
     "pyarrow>=26.0.1",
     "pydirectinput==1.0.4",
+    "toml==0.10.2",
+]
+
+[dependency-groups]
+build = [
+    "pyinstaller==6.17.0",
+]
+test = [
+    "pytest==9.2.0",
 ]

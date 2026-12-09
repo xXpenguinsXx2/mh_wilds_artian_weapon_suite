@@ -1,0 +1,76 @@
+name: Candidate packages
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: windows
+          - os: ubuntu-22.04
+            target: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+        with:
+          python-version: "3.13"
+      - name: Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgomp1
+      - run: uv run --locked --group build --group test python -m pytest
+      - run: uv run --locked --group build --group test python -m devtools.build_standalone
+      - name: Install verified portable Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\release\setup_inno.ps1
+      - name: Wrap Windows payload
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ISCC = "$env:GITHUB_WORKSPACE\build\release-tools\inno-6.7.1\ISCC.exe"
+          uv run --locked --group build --group test python -m devtools.release_tools package-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Wrap Linux payload
+        if: runner.os == 'Linux'
+        run: uv run --locked --group build --group test python -m devtools.release_tools package-linux
+      - name: Smoke installed Windows payload
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\releases\*-setup.exe).FullName
+          $root = Join-Path $env:RUNNER_TEMP 'artian-install'
+          $process = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/ARTIANUPDATE=1',"/DIR=`"$root`"") -PassThru -Wait
+          # Update mode requires an existing marked install; create the marker first.
+          if ($process.ExitCode -eq 0) { throw 'Update unexpectedly accepted an unmarked directory' }
+          New-Item -ItemType Directory -Force $root | Out-Null
+          Set-Content -Path (Join-Path $root '.artian-install') -Value 'Artian Weapon Suite'
+          $process = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/ARTIANUPDATE=1',"/DIR=`"$root`"") -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          if (Test-Path (Join-Path $root 'current.json')) { throw 'Update mode activated unexpectedly' }
+          $exe = Get-ChildItem "$root\versions\*\Artian-Weapon-Suite.exe"
+          & $exe.FullName --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check Windows launcher retention and incomplete-tree refusal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\release\test_windows_installer.ps1 -Compiler "$env:GITHUB_WORKSPACE\build\release-tools\inno-6.7.1\ISCC.exe"
+      - name: Smoke Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x dist/releases/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/releases/*.AppImage --smoke-test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-${{ matrix.target }}
+          path: dist/releases/*
+          if-no-files-found: error

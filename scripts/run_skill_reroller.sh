@@ -12,5 +12,5 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 
 echo "Starting GUI..."
-uv run main.py
+uv run main.py "$@"
 echo "GUI closed."

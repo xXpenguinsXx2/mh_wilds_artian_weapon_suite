@@ -50,7 +50,7 @@ class CaptureTimingTests(unittest.TestCase):
                         patch("src.skill_reroller.game_logic.ScreenReader") as reader,
                         patch("src.skill_reroller.game_logic.time.time", side_effect=lambda: clock[0]),
                         patch("src.skill_reroller.game_logic.time.sleep", side_effect=sleep),
-                        patch("src.skill_reroller.game_logic.keyboard.is_pressed", side_effect=lambda key: pressed[0]),
+                        patch("src.skill_reroller.game_logic.stop_key_pressed", side_effect=lambda key: pressed[0]),
                     ):
                         ocr.return_value.has_unrevealed_skills.return_value = False
                         inputs.return_value.execute_reroll_sequence.side_effect = reroll
@@ -76,7 +76,7 @@ class CaptureTimingTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.OCRHandler"),
             patch("src.skill_reroller.game_logic.InputManager") as inputs,
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=True),
+            patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=True),
         ):
             game = GameLogic(
                 max_attempts=2, weapon_name="Bow", weapon_element="Fire",
@@ -188,7 +188,7 @@ class CaptureTimingTests(unittest.TestCase):
             patch("src.skill_reroller.game_logic.OCRHandler") as ocr,
             patch("src.skill_reroller.game_logic.InputManager") as inputs,
             patch("src.skill_reroller.game_logic.ScreenReader") as reader,
-            patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False),
+            patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=False),
             patch.object(GameLogic, "_sleep_with_check", return_value=False),
         ):
             ocr.return_value.has_unrevealed_skills.return_value = False
@@ -236,7 +236,7 @@ class CaptureTimingTests(unittest.TestCase):
                 patch("src.skill_reroller.game_logic.InputManager") as inputs,
                 patch("src.skill_reroller.game_logic.ScreenReader") as reader,
                 patch.object(GameLogic, "_sleep_with_check", return_value=False),
-                patch("src.skill_reroller.game_logic.keyboard.is_pressed", return_value=False) as pressed,
+                patch("src.skill_reroller.game_logic.stop_key_pressed", return_value=False) as pressed,
             ):
                 ocr.return_value.has_unrevealed_skills.return_value = False
                 reader.return_value.get_skill_area_image.return_value = np.zeros((90, 512, 3), dtype=np.uint8)

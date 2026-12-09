@@ -27,6 +27,60 @@ class _ExpressionFormatter(Formatter):
 
 
 _FORMATTER = _ExpressionFormatter()
+_track_text = False
+
+
+class TrackedText(str):
+    def __new__(cls, text: str, key=None, values=None, *, parts=None):
+        instance = super().__new__(cls, text)
+        instance.parts = parts if parts is not None else ((key, values),)
+        return instance
+
+    def __add__(self, other):
+        if not isinstance(other, str):
+            return NotImplemented
+        parts = other.parts if isinstance(other, TrackedText) else (other,)
+        return TrackedText(str(self) + str(other), parts=self.parts + parts)
+
+    def __radd__(self, other):
+        if not isinstance(other, str):
+            return NotImplemented
+        return TrackedText(str(other) + str(self), parts=(other,) + self.parts)
+
+    def refresh(self):
+        parts = tuple(
+            part if isinstance(part, str) else (part[0], {
+                key: value.refresh() if isinstance(value, TrackedText) else value
+                for key, value in part[1].items()
+            })
+            for part in self.parts
+        )
+        text = "".join(part if isinstance(part, str) else ui_text(part[0], **part[1]) for part in parts)
+        return TrackedText(text, parts=parts)
+
+    @property
+    def keys(self):
+        for part in self.parts:
+            if not isinstance(part, str):
+                yield part[0]
+                for value in part[1].values():
+                    if isinstance(value, TrackedText):
+                        yield from value.keys
+
+
+def enable_text_tracking():
+    global _track_text
+    _track_text = True
+
+
+def ui_join(separator: str, values) -> str:
+    parts = list(values)
+    if not any(isinstance(part, TrackedText) for part in parts):
+        return separator.join(parts)
+    result = parts[0]
+    for part in parts[1:]:
+        result = result + separator + part
+    return result
 
 
 @lru_cache(maxsize=None)
@@ -59,9 +113,11 @@ def ui_text(key: str, /, **values: object) -> str:
     if key not in entries:
         raise KeyError(f"GUI string {key!r} is missing from {UI_STRINGS_DIR / (category + '.json')}")
     text = entries[key]
-    if not values:
-        return text
-    try:
-        return _FORMATTER.vformat(text, (), values)
-    except (KeyError, ValueError, IndexError) as ex:
-        raise ValueError(f"Invalid template for GUI string {key!r}: {ex}") from ex
+    if values:
+        try:
+            text = _FORMATTER.vformat(text, (), values)
+        except (KeyError, ValueError, IndexError) as ex:
+            raise ValueError(f"Invalid template for GUI string {key!r}: {ex}") from ex
+    if _track_text:
+        return TrackedText(text, key, values)
+    return text

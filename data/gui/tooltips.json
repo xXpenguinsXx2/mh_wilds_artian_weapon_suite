@@ -192,6 +192,10 @@
     "tooltip_048": {
       "text": "Main menu",
       "source": "src/skill_reroller/weapon_table_visualizer.py:527"
+    },
+    "tooltip_049": {
+      "text": "Edit interface text",
+      "source": "src/skill_reroller/gui.py"
     }
   }
 }

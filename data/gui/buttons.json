@@ -284,6 +284,42 @@
     "button_071": {
       "text": "+",
       "source": "src/skill_reroller/gui.py:1423"
+    },
+    "button_072": {
+      "text": "Save",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "button_073": {
+      "text": "Check for updates",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "button_074": {
+      "text": "Open release page",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "button_075": {
+      "text": "Later",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "button_076": {
+      "text": "Download and install",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "button_077": {
+      "text": "Close and install update",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "button_078": {
+      "text": "Import settings from an old release ZIP",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "button_079": {
+      "text": "Close application",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "button_080": {
+      "text": "View update",
+      "source": "src/skill_reroller/update_view.py"
     }
   }
 }

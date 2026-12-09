@@ -7,9 +7,10 @@ from PIL import ImageGrab
 from .config import COORDINATES
 from .capture_environment import load_environment
 from .ui_strings import ui_text
+from .app_paths import PATHS
 
 
-ERROR_SCREENSHOT_DIR = Path(__file__).resolve().parents[2] / "data" / "logs"
+ERROR_SCREENSHOT_DIR = PATHS.state / "logs"
 
 
 def _is_menu_image(image: np.ndarray) -> bool:

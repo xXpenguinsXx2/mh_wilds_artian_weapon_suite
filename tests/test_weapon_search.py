@@ -94,6 +94,9 @@ class WeaponSearchGuiTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.profile = ProfileStore(self.root).create("Hunter")
         self.profile_root = self.profile.output_dir(self.root)
+        master = patch("src.skill_reroller.skill_library.MASTER_PICTURE_LIBRARY", self.root / "master.json")
+        master.start()
+        self.addCleanup(master.stop)
         output = patch("src.skill_reroller.gui.OUTPUT_DIR", str(self.root))
         output.start()
         self.addCleanup(output.stop)
@@ -274,7 +277,7 @@ class WeaponSearchGuiTests(unittest.TestCase):
         self.assertFalse(element.value)
         self.assertTrue(self.button("Manual Re-Roll").disabled)
 
-    def test_find_and_lazy_preview_toggle_are_read_only(self):
+    def test_find_and_modal_preview_are_read_only(self):
         path, image_bytes = self.save_result()
         before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.open_search()
@@ -284,14 +287,18 @@ class WeaponSearchGuiTests(unittest.TestCase):
         self.assertIn("Index 2", text)
         self.assertIn(PRIMARY, text)
         self.assertIn(SECONDARY, text)
-        self.assertIn(path.name, text)
+        self.assertIn("Bow / Fire", text)
         self.assertFalse(any(isinstance(c, ft.Image) and c.src_base64 for c in self.controls()))
         preview = self.button("Preview")
         preview.on_click(None)
-        images = [c for c in self.controls() if isinstance(c, ft.Image) and c.src_base64]
+        dialog = self.page.open.call_args.args[0]
+        self.assertIsInstance(dialog, ft.AlertDialog)
+        self.assertTrue(dialog.modal)
+        images = [c for c in walk(dialog.content) if isinstance(c, ft.Image) and c.src_base64]
         self.assertEqual(len(images), 1)
         self.assertEqual(base64.b64decode(images[0].src_base64), image_bytes)
-        preview.on_click(None)
+        dialog.actions[0].on_click(None)
+        self.page.close.assert_called_once_with(dialog)
         self.assertFalse(
             any(isinstance(c, ft.Image) and c.visible and c.src_base64 for c in self.controls())
         )
@@ -335,10 +342,10 @@ class WeaponSearchGuiTests(unittest.TestCase):
                 self.button("Preview").on_click(None)
                 self.assertIn("Index 2", self.texts())
                 self.assertFalse(any(isinstance(c, ft.Image) and c.src_base64 for c in self.controls()))
-                self.assertTrue(any(
-                    isinstance(c, ft.Text) and c.color == ft.Colors.RED and c.value
-                    for c in self.controls()
-                ))
+                snackbar = self.page.open.call_args.args[0]
+                self.assertIsInstance(snackbar, ft.SnackBar)
+                self.assertEqual(snackbar.bgcolor, ft.Colors.RED)
+                self.assertTrue(snackbar.content.value)
 
     def test_search_profile_selection_does_not_change_registry(self):
         second = ProfileStore(self.root).create("Second")

@@ -13,6 +13,10 @@ from src.skill_reroller.screen_reader import (
 
 class InputFocusTests(unittest.TestCase):
     def setUp(self):
+        for target in ("require_automation", "pydirectinput", "ctypes.windll"):
+            hardware = patch("src.skill_reroller.input_manager." + target, create=True)
+            hardware.start()
+            self.addCleanup(hardware.stop)
         screenshots = patch("src.skill_reroller.input_manager.save_error_screenshot", create=True)
         self.error_screenshot = screenshots.start()
         self.addCleanup(screenshots.stop)

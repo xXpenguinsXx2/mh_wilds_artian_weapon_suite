@@ -980,6 +980,46 @@
     "error_245": {
       "text": "Game automation requires Windows. Automation features are unavailable on this platform.",
       "source": "src/skill_reroller/platform_support.py:33"
+    },
+    "error_246": {
+      "text": "This text changed on disk; reopen it before saving.",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "error_247": {
+      "text": "Keep the original placeholders and their formatting unchanged.",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "error_248": {
+      "text": "This text is no longer referenced by the current page.",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "error_249": {
+      "text": "Text was saved, but the page could not be refreshed: {ex}",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "error_250": {
+      "text": "Wait for the current operation to finish.",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "error_251": {
+      "text": "Wait for the current capture or processing operation to finish.",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "error_252": {
+      "text": "Wait for capture or processing to finish before leaving the tool.",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "error_253": {
+      "text": "Bundled English OCR models are missing or unsupported at {path}. Reinstall the application; no models will be downloaded automatically.",
+      "source": "src/skill_reroller/ocr_handler.py"
+    },
+    "error_254": {
+      "text": "Update failed: {ex}",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "error_255": {
+      "text": "Could not import legacy settings: {ex}",
+      "source": "src/skill_reroller/gui.py"
     }
   }
 }

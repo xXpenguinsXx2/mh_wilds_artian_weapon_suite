@@ -571,7 +571,7 @@
       "source": "src/skill_reroller/gui.py:2737"
     },
     "text_142": {
-      "text": "The Monster Hunter Wilds endgame experience shouldn't just be a Gogmazios simulator. This application suite was built to help Hunters catalog weapon upgrade trees, plan their upgrade paths, and snipe the best weapons.",
+      "text": "You can spend endless materials re-rolling the skills on Gogmazios weapons in Monster Hunter Wild's just to get the weapons you want. You may think it's random but it's not! This app gives you tools to help you record weapon / target / search & plan your next weapon upgrades! ",
       "source": "src/skill_reroller/gui.py:2761"
     },
     "text_143": {
@@ -658,6 +658,94 @@
     "text_163": {
       "text": "Partial",
       "source": "src/skill_reroller/armory_view.py:72"
+    },
+    "text_164": {
+      "text": "Process Profile Captures",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "text_165": {
+      "text": "Armory",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "text_166": {
+      "text": "Show hidden controls, dialogs and messages",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_167": {
+      "text": "Select a dictionary entry. Preserve placeholders; shared text changes everywhere.",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_168": {
+      "text": "Current page: {route}",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_169": {
+      "text": "Visible: {group}",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_170": {
+      "text": "Hidden / messages: {group}",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_171": {
+      "text": "The application connection closed.",
+      "source": "devtools/gui_text_editor.py"
+    },
+    "text_172": {
+      "text": "Application updates - version {version}",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_173": {
+      "text": "Source and CI candidate builds do not self-update. Install a stable release to enable automatic update checks.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_174": {
+      "text": "Updates have not been checked this session.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_175": {
+      "text": "Checking GitHub for a newer stable release...",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_176": {
+      "text": "This version is up to date.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_177": {
+      "text": "Version {version} is available",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_178": {
+      "text": "Installed: {current}. New version: {version}. Full download: {size} MiB. No download starts until you approve.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_179": {
+      "text": "Downloading and verifying the signed update...",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_180": {
+      "text": "Download verified. Close and install when ready. Active capture or processing must finish first. Your profiles and settings will be preserved.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_181": {
+      "text": "Update download cancelled. Your installed version was not changed.",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_182": {
+      "text": "Legacy settings imported",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "text_183": {
+      "text": "Your data remains at {output}. Close and reopen the app to activate imported settings. Original files and previous settings were preserved.",
+      "source": "src/skill_reroller/gui.py"
+    },
+    "text_184": {
+      "text": "Previous update result: {state} - {message}",
+      "source": "src/skill_reroller/update_view.py"
+    },
+    "text_185": {
+      "text": "Last check: {time}. {result}",
+      "source": "src/skill_reroller/update_view.py"
     }
   }
 }

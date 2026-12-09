@@ -138,7 +138,7 @@ The dataset is more important than short-term implementation simplicity.
 
 Add new user-facing GUI text to the matching `data/gui/*.json` dictionary using the next unused category ID and an entry with `text` and `source`. Reference that ID from the GUI object with `ui_text("button_001")` (use the actual new ID). For dynamic text, preserve the named placeholders and pass their values, for example `ui_text("error_002", label=label)`. Do not reuse an ID for unrelated messages.
 
-Keep stable option keys, stored values, game OCR checks, and control-flow identifiers independent of editable display labels. Validate changed templates and test the rendered UI. Dictionaries are cached until restart and must be included in the release allowlist; `source` line numbers are informational.
+Keep stable option keys, stored values, game OCR checks, and control-flow identifiers independent of editable display labels. Validate changed templates and test the rendered UI. Dictionaries are cached until restart except when saved through the source-only developer editor, and must be included in the release allowlist; `source` line numbers are informational.
 
 ---
 

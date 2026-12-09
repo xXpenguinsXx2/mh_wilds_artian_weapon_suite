@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "models": [
+    {
+      "name": "PP-OCRv5_server_det",
+      "revision": "ca867c897ecbca8873081573a802ad70d499cb94",
+      "license": "Apache-2.0",
+      "files": {
+        "README.md": ["4fd4cf7c6fc3239ede7274c3877e7a0c4424ffa7f56b2775e4e7961c24b1f107", 15912],
+        "config.json": ["436bf19010fe3879477e8599a870a0ec8ccd14ca39056805ec4ed20ab318ec04", 2871],
+        "inference.json": ["af5876933d8806a1b50d895867e0781e135cd92ff37381992828fc8d1b842d28", 402480],
+        "inference.pdiparams": ["183146fe9d9910352f68482f623bcbbb9fa7b9e8fa1463b9ad288cef00524d2d", 87932887],
+        "inference.yml": ["28fb721efc3634fc8aa677e474b9602cb815a91cf569ef357a7a553d7b3ce685", 903]
+      }
+    },
+    {
+      "name": "en_PP-OCRv5_mobile_rec",
+      "revision": "267c36e24c331595590fe7bd72bde2436fd286f2",
+      "license": "Apache-2.0",
+      "files": {
+        "README.md": ["4c1cfd6e103b0966fe97505b5254cfa35a931d47d7effca97a9db47fb57dd699", 6908],
+        "config.json": ["16103ac291a82fca50f0bb000d62a4b8168f6042f03c89c44cf32f241d1eb1f2", 10455],
+        "inference.json": ["fd1b6ec722ea841a72d3ba43e527df1d1066d5d7808e0503ee3eec7265188753", 217712],
+        "inference.pdiparams": ["3ec8a97ed6cefe8568d3e2ee90bb193299b566a7661aa4fd52d224b96b59f66b", 7772315],
+        "inference.yml": ["27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067", 3964]
+      }
+    }
+  ]
+}

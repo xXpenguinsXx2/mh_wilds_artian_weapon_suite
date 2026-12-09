@@ -1,0 +1,154 @@
+name: Stable release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      make_latest:
+        description: Make latest if newer than the existing latest
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: stable-release
+  cancel-in-progress: false
+jobs:
+  guard:
+    if: github.repository == 'xXpenguinsXx2/mh_wilds_artian_weapon_suite' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-22.04
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      commit: ${{ steps.validate.outputs.commit }}
+    steps:
+      - name: Validate requested tag syntax
+        id: input
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ steps.input.outputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+        with:
+          python-version: "3.13"
+      - name: Validate exact tag, version and main ancestry
+        id: validate
+        env:
+          TAG: ${{ steps.input.outputs.tag }}
+        run: |
+          commit=$(uv run --locked --group build --group test python -m devtools.release_tools validate-tag "$TAG")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+  build:
+    needs: guard
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: windows
+          - os: ubuntu-22.04
+            target: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      ARTIAN_UPDATE_PUBLIC_KEY: ${{ vars.ARTIAN_UPDATE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.guard.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+        with:
+          python-version: "3.13"
+      - name: Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgomp1
+      - run: uv run --locked --group build --group test python -m pytest
+      - run: uv run --locked --group build --group test python -m devtools.build_standalone --release
+      - name: Install verified portable Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\release\setup_inno.ps1
+      - name: Wrap Windows payload
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ISCC = "$env:GITHUB_WORKSPACE\build\release-tools\inno-6.7.1\ISCC.exe"
+          uv run --locked --group build --group test python -m devtools.release_tools package-windows --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check Windows launcher retention and incomplete-tree refusal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\release\test_windows_installer.ps1 -Compiler "$env:GITHUB_WORKSPACE\build\release-tools\inno-6.7.1\ISCC.exe"
+      - name: Wrap Linux payload
+        if: runner.os == 'Linux'
+        run: uv run --locked --group build --group test python -m devtools.release_tools package-linux --release
+      - name: Smoke installed Windows payload
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'artian-install'
+          New-Item -ItemType Directory -Force $root | Out-Null
+          Set-Content -Path (Join-Path $root '.artian-install') -Value 'Artian Weapon Suite'
+          $setup = (Get-ChildItem dist\releases\*-setup.exe).FullName
+          $process = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/ARTIANUPDATE=1',"/DIR=`"$root`"") -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          if (Test-Path (Join-Path $root 'current.json')) { throw 'Update mode activated unexpectedly' }
+          $exe = Get-ChildItem "$root\versions\*\Artian-Weapon-Suite.exe"
+          & $exe.FullName --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x dist/releases/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/releases/*.AppImage --smoke-test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/releases/*
+          if-no-files-found: error
+  publish:
+    needs: [guard, build]
+    runs-on: ubuntu-22.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.guard.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@e92bafb6253dcd438e0484186d7669ea7a8ca1cc # v6.4.3
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-windows
+          path: dist/releases
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-linux
+          path: dist/releases
+      - name: Sign and publish immutable assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIAN_UPDATE_PUBLIC_KEY: ${{ vars.ARTIAN_UPDATE_PUBLIC_KEY }}
+          ARTIAN_UPDATE_PRIVATE_KEY: ${{ secrets.ARTIAN_UPDATE_PRIVATE_KEY }}
+          TAG: ${{ needs.guard.outputs.tag }}
+          MAKE_LATEST: ${{ github.event_name == 'push' || inputs.make_latest }}
+        run: |
+          args=()
+          if [[ "$MAKE_LATEST" == "true" ]]; then args+=(--make-latest); fi
+          uv run --locked --group build --group test python -m devtools.release_tools publish "$TAG" "${args[@]}"

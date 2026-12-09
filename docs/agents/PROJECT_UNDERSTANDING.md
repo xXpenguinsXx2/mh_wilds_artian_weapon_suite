@@ -6,7 +6,7 @@
 
 **Intended users - evidence-based inference:** Hunters who understand the game's reroll/reload workflow and want to catalog or locate weapon outcomes. A second documented audience is community-ledger maintainers who combine submitted profile data. The README explicitly requires knowledge of rerolling and warns that automation is used at the user's risk. No enterprise/customer personas are defined. [README](README.md), [reroll mechanism specification](docs/agents/reroll_mechanism_spec.md), [master compiler](src/skill_reroller/master_table.py).
 
-**Current maturity - assessment, not a release certification:** A working, early-stage Windows desktop suite with substantial persistence safeguards and automated test coverage. Package metadata says `0.1.0` and retains the placeholder description `"Add your description here"`; upgrade planning and reinforcement capture are visibly unavailable. The current source differs from the included release artifacts. These facts do not establish production readiness. [package metadata](pyproject.toml), [GUI](src/skill_reroller/gui.py), [tests](tests), [release builder](devtools/build_dist.py).
+**Current maturity - assessment, not a release certification:** A working, early-stage Windows desktop suite with substantial persistence safeguards and automated test coverage. Package metadata says `0.2.0` and retains the placeholder description `"Add your description here"`; upgrade planning and reinforcement capture are visibly unavailable. The current source differs from the included release artifacts. These facts do not establish production readiness. [package metadata](pyproject.toml), [GUI](src/skill_reroller/gui.py), [tests](tests), [release builder](devtools/build_dist.py).
 
 ## Evidence and interpretation rules
 
@@ -19,7 +19,37 @@
 
 ## GUI text dictionaries
 
-The application loads category-specific JSON files from `data/gui` through `ui_strings.ui_text`. Text is cached until restart; dynamic entries use placeholders supplied by their call sites. New GUI elements should add an entry to the relevant dictionary and link the control with `ui_text`, as described in [agent instructions](AGENT_INSTRUCTIONS.md). Display strings do not replace stable option values or game OCR safety checks. The release builder includes these dictionaries.
+The application loads category-specific JSON files from `data/gui` through `ui_strings.ui_text`. Text is cached until restart except for saves through the source-only developer editor; dynamic entries use placeholders supplied by their call sites. New GUI elements should add an entry to the relevant dictionary and link the control with `ui_text`, as described in [agent instructions](AGENT_INSTRUCTIONS.md). Display strings do not replace stable option values or game OCR safety checks. The release builder includes these dictionaries.
+
+## Standalone release/update implementation addendum
+
+The original inventory below predates the standalone update implementation. Version `0.2.0`
+adds native PyInstaller clients with bundled, hash-pinned English OCR models; Windows uses
+a per-user Inno Setup installer and Linux uses an AppImage. Source and legacy ZIP workflows
+remain available. Native offline OCR/resource smoke tests pass on Windows and WSL Linux;
+this is not clean-device or SteamOS/Bazzite hardware certification.
+
+[AppPaths](../../src/skill_reroller/app_paths.py) separates installed resources from durable
+platform-directory settings, output, state, and cache. Explicit legacy ZIP import preserves
+the old output location and activates a validated settings slot atomically. Source paths
+retain their previous behavior.
+
+[Update discovery](../../src/skill_reroller/updates.py) verifies exact-byte Ed25519 manifests,
+numeric stable versions, platform/asset metadata, sizes, and hashes. The
+[update UI](../../src/skill_reroller/update_view.py) asks before downloading and closing;
+existing work locks block installation during active operations. Source and CI candidates
+never self-update. The [maintenance helper](../../src/skill_reroller/maintenance.py) runs
+outside the replaceable payload, coordinates instances, verifies staged packages again,
+waits for shutdown, and requires a version/commit-specific GUI readiness handshake.
+Windows retains the previous active-version pointer on failure; Linux retains/restores
+the previous AppImage and supports explicit interrupted-replacement recovery.
+
+Main/PR CI builds candidates; tagged releases validate version/main ancestry and build
+both native targets before protected signed publication. Production setup and acceptance
+remain maintainer gates: configure signing/protections, validate clean target devices,
+and exercise an actual signed upgrade before publishing. See the
+[release guide](../releases.md) for commands, key continuity, selected-version releases,
+recovery, and limitations. No tag or public release is created merely by this implementation.
 
 ## Repository scope
 

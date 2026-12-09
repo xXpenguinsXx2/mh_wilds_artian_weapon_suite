@@ -49,11 +49,13 @@ from .targeted_weapons import TargetedWeaponList
 from .weapon_table_visualizer import weapon_table_visualizer_view
 from .image_archive import plan_capture_cleanup, find_archived_captures, cleanup_archived_captures, read_capture_image
 from .skill_library import SkillPicture
-from .ui_strings import ui_text
+from .ui_strings import ui_join, ui_text
+from .app_paths import PATHS, atomic_write
+from .update_view import UpdateView
 
 
 def setup_logging(timestamp: str):
-    log_dir = Path("data/logs")
+    log_dir = PATHS.state / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
 
     logging.basicConfig(
@@ -70,15 +72,17 @@ def setup_logging(timestamp: str):
 KNOWN_AHEAD_CONFIRM_LIMIT = 50
 MASTER_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "master_gl.parquet"
 BACKGROUND_DIR = MASTER_LEDGER_PATH.parent / "backgrounds"
-BACKGROUND_PREFERENCE = MASTER_LEDGER_PATH.parent / "background.txt"
+BACKGROUND_PREFERENCE = (
+    PATHS.settings / "background.txt" if PATHS.installed else MASTER_LEDGER_PATH.parent / "background.txt"
+)
 BACKGROUNDS = {
-    "white-sands.jpg": ui_text('text_046'),
-    "hoh-rainforest.jpg": ui_text('text_047'),
-    "kilauea.jpg": ui_text('text_048'),
+    "white-sands.jpg": 'text_046',
+    "hoh-rainforest.jpg": 'text_047',
+    "kilauea.jpg": 'text_048',
 }
 
 
-def create_app(page: ft.Page):
+def create_app(page: ft.Page, developer=None):
     page.title = ui_text('title_002')
     page.theme_mode = ft.ThemeMode.DARK
     page.theme = ft.Theme(color_scheme_seed=ft.Colors.AMBER)
@@ -506,8 +510,11 @@ def create_app(page: ft.Page):
                 selection["last_weapon"] = weapon_dropdown.value
                 selection["last_element"] = element_dropdown.value
 
-            with open(config_path, "w", encoding="utf-8") as f:
-                toml.dump(config_data, f)
+            if PATHS.installed:
+                atomic_write(config_path, toml.dumps(config_data))
+            else:
+                with open(config_path, "w", encoding="utf-8") as f:
+                    toml.dump(config_data, f)
 
             logging.getLogger(__name__).info("Settings saved to config.toml")
             return True
@@ -542,6 +549,33 @@ def create_app(page: ft.Page):
             show_status(ui_text('status_019'))
 
     work_lock = threading.Lock()
+    update_view = UpdateView(page, work_lock, show_error, show_status)
+
+    def import_legacy_result(event):
+        if not event.path:
+            return
+        if not work_lock.acquire(blocking=False):
+            show_error(ui_text("error_250"))
+            return
+        try:
+            output = PATHS.import_legacy(Path(event.path))
+        except (OSError, ValueError, TypeError, KeyError) as ex:
+            work_lock.release()
+            logging.getLogger(__name__).exception("Legacy settings import failed")
+            show_error(ui_text("error_255", ex=ex))
+            return
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(ui_text("text_182")),
+            content=ft.Text(ui_text("text_183", output=output)),
+            actions=[ft.ElevatedButton(
+                ui_text("button_079"), on_click=lambda _: page.window.destroy(),
+            )],
+        )
+        page.open(dialog)
+
+    legacy_picker = ft.FilePicker(on_result=import_legacy_result)
+    page.overlay.append(legacy_picker)
 
     pending_iterator: tuple[int, int] | None = None
     pending_profile: tuple[Path, str | None] | None = None
@@ -625,7 +659,7 @@ def create_app(page: ft.Page):
                 lines.append(
                     ui_text('text_069')
                 )
-        return_warning.value = "\n".join(lines)
+        return_warning.value = ui_join("\n", lines)
 
     def iterator_profile() -> tuple[Path, str | None]:
         return Path((output_path.value or "").strip() or OUTPUT_DIR).resolve(), profile_selector.value
@@ -1018,7 +1052,7 @@ def create_app(page: ft.Page):
             show_error(str(ex))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current capture or processing operation to finish.")
+            show_error(ui_text('error_251'))
             return
         locked_controls = [
             run_button, manual_capture_button, open_processing_button, profile_selector,
@@ -1116,7 +1150,7 @@ def create_app(page: ft.Page):
                         ),
                         ft.Text(ui_text('text_075', texts=texts), selectable=True),
                         ft.Text(
-                            ui_text('text_076') + "\n    ".join(similarity_labels),
+                            ui_text('text_076') + ui_join("\n    ", similarity_labels),
                             selectable=True,
                             tooltip=ui_text('tooltip_024'),
                         ),
@@ -1227,7 +1261,7 @@ def create_app(page: ft.Page):
                 )
                 if len(current.kept) > 8:
                     lines.append(ui_text('text_088', **{'len(current.kept) - 8': len(current.kept) - 8}))
-            return "\n".join(lines)
+            return ui_join("\n", lines)
 
         def verify(e):
             captures.clear()
@@ -1396,7 +1430,7 @@ def create_app(page: ft.Page):
             show_error(ui_text('error_086'))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current capture or processing operation to finish.")
+            show_error(ui_text('error_251'))
             return
         try:
             results = manual_results()
@@ -1968,7 +2002,7 @@ def create_app(page: ft.Page):
     def offer_result_archive(folder: Path, candidates: dict[Path, bytes]):
         def archive(_):
             if not work_lock.acquire(blocking=False):
-                show_error("Wait for the current operation to finish.")
+                show_error(ui_text('error_250'))
                 return
             try:
                 page.close(dialog)
@@ -2000,7 +2034,7 @@ def create_app(page: ft.Page):
     def offer_master_update(update: MasterUpdate, profile_code: str):
         def save(_):
             if not work_lock.acquire(blocking=False):
-                show_error("Wait for the current operation to finish.")
+                show_error(ui_text('error_250'))
                 return
             try:
                 page.close(dialog)
@@ -2048,7 +2082,7 @@ def create_app(page: ft.Page):
             show_error(ui_text('error_096'))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_250'))
             return
         locked = [
             report_button, generate_report_button, master_parquet_button, profile_cleanup_button,
@@ -2308,7 +2342,7 @@ def create_app(page: ft.Page):
                 )
             if count > 20:
                 lines.append(ui_text('text_124', count=count))
-            master_finder_status.value = "\n".join(lines)
+            master_finder_status.value = ui_join("\n", lines)
             master_finder_status.color = None
         master_finder_status.visible = True
         page.update()
@@ -2420,7 +2454,7 @@ def create_app(page: ft.Page):
             show_error(str(ex))
             return
         if not work_lock.acquire(blocking=False):
-            show_error("Wait for the current operation to finish.")
+            show_error(ui_text('error_250'))
             return
         locked = [
             finder_batch_capture, finder_capture, finder_reset, finder_master, finder_weapon, finder_element,
@@ -2561,7 +2595,7 @@ def create_app(page: ft.Page):
                 ], spacing=10),
                 ft.Row([
                     tool_button(
-                        "Process Profile Captures", ft.Icons.STORAGE,
+                        ui_text('text_164'), ft.Icons.STORAGE,
                         ui_text('text_138'),
                         lambda _: page.go("/process"),
                     ),
@@ -2573,7 +2607,7 @@ def create_app(page: ft.Page):
                 ], spacing=10),
                 ft.Row([
                     tool_button(
-                        "Armory", ft.Icons.INVENTORY_2_OUTLINED,
+                        ui_text('text_165'), ft.Icons.INVENTORY_2_OUTLINED,
                         ui_text('text_141'),
                         lambda _: page.go("/armory"),
                     ),
@@ -2733,6 +2767,7 @@ def create_app(page: ft.Page):
         temporary = None
         try:
             decoration = background_decoration(choice)
+            BACKGROUND_PREFERENCE.parent.mkdir(parents=True, exist_ok=True)
             with NamedTemporaryFile(
                 mode="w", encoding="utf-8", dir=BACKGROUND_PREFERENCE.parent, delete=False,
             ) as file:
@@ -2768,6 +2803,11 @@ def create_app(page: ft.Page):
             *(app_bar.actions or []),
             ft.IconButton(ft.Icons.FEEDBACK_OUTLINED, tooltip=ui_text('title_013'), on_click=open_feedback),
         ]
+        if developer is not None:
+            app_bar.actions.insert(0, ft.IconButton(
+                ft.Icons.CODE, tooltip=ui_text('tooltip_049'),
+                on_click=lambda _: developer.open(page),
+            ))
         profile_selector.label = ui_text('label_024')
         shared_toolbar = ft.Container(
             content=profile_selector,
@@ -2810,12 +2850,17 @@ def create_app(page: ft.Page):
                 storage=ft.Column([
                     path_row,
                     ft.ElevatedButton(ui_text('button_059'), on_click=save_output_folder),
+                    ft.TextButton(
+                        ui_text("button_078"), disabled=not PATHS.installed,
+                        on_click=lambda _: legacy_picker.get_directory_path(),
+                    ),
                 ]),
+                updates=update_view.controls,
                 appearance=ft.Dropdown(
                     label=ui_text('label_042'),
                     value=background_choice,
                     options=[ft.dropdown.Option("off", ui_text('option_010')), *(
-                        ft.dropdown.Option(key, label) for key, label in BACKGROUNDS.items()
+                        ft.dropdown.Option(key, ui_text(label)) for key, label in BACKGROUNDS.items()
                     )],
                     on_change=change_background,
                 ),
@@ -2931,11 +2976,17 @@ def create_app(page: ft.Page):
 
     def view_pop(view):
         if work_lock.locked():
-            show_error("Wait for capture or processing to finish before leaving the tool.")
+            show_error(ui_text('error_252'))
             return
         page.go(search_return_route if page.route == "/search" else "/")
 
     page.on_route_change = route_change
     page.on_view_pop = view_pop
     refresh_profiles()
+    if developer is not None:
+        developer.set_controls([value for value in locals().values() if isinstance(value, ft.Control)])
     page.go(page.route)
+    from .maintenance import mark_ready
+
+    mark_ready()
+    update_view.start()

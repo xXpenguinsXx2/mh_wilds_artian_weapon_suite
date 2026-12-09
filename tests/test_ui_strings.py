@@ -132,5 +132,6 @@ def test_release_contains_every_gui_dictionary(tmp_path, monkeypatch):
     monkeypatch.setattr(build_dist, "read_uv_license", lambda: b"test license")
     release = build_dist.build_zip(tmp_path)
     with ZipFile(release) as archive:
+        assert "devtools/gui_text_editor.py" not in archive.namelist()
         for path in (root / "data" / "gui").glob("*.json"):
             assert archive.read(f"data/gui/{path.name}") == path.read_bytes()
